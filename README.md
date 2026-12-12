@@ -33,6 +33,13 @@ a structural step. The [proof checker](tlg/proof.qvr.md) also accepts
 [structural postulates](tlg/postulate.qvr.md) over explicitly represented
 antecedents.
 
+To inspect a certificate, call `tlg.proof.inspect` with its calculus and root
+sequent. A valid certificate yields an ordered derivation tree that retains
+the sequent and inference at each node. If an inference fails, inspect reports
+the sequent, reason, and path to the first rejected step. The [worked
+inspection](tlg/examples/inspection.qvr.md) also shows how to assign word
+positions when a separate analysis identifies the lexical occurrences.
+
 For discontinuous expressions, the package includes a
 [labeled calculus](tlg/discontinuity.qvr.md), a
 [bounded displacement chart](tlg/displacement.qvr.md), and a
