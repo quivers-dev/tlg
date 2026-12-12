@@ -36,6 +36,27 @@ workflow compares the existing record with the same commit and resumes the
 remaining steps. For a bad release, yank the version and publish a fix under
 a new version.
 
+
+## Recover an interrupted publication
+
+If a stable release passed its registry preflight and stopped during the
+protected publication, the current workflow can prepare a plan for that
+original release. From a checked commit on `main` that contains this
+workflow, create and push a helper tag named
+`vMAJOR.MINOR.PATCH-publish-recovery`. Leave the stable tag and its GitHub
+release in place. Then dispatch the check workflow on the helper tag,
+substituting the original interrupted run's ID.
+
+```sh
+gh workflow run check.yml --ref v1.2.3-publish-recovery -f recover_release_run=12345678
+```
+
+The job checks the original release, its commit, the registry preflight
+and the interrupted publication. Review the new plan and approve the
+`package-index` deployment. The publisher consumes that plan and a fresh
+consumer verifies the original release pins. The helper tag does not
+need a GitHub release.
+
 ## Which credential does GitHub need?
 
 Create `QVR_ATPROTO_APP_PASSWORD` as a **secret** in the `package-index`

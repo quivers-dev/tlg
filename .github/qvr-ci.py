@@ -194,6 +194,111 @@ def github_api(path: str) -> dict:
     return json.loads(subprocess.check_output(["gh", "api", path], text=True))
 
 
+def recovery_release(
+    cfg: dict, environ: dict[str, str]
+) -> tuple[dict, tuple[str, str, str]]:
+    """Use the original stable release after its verified publish job was interrupted."""
+    repo = cfg["repository"]
+    branch = cfg["branch"]
+    helper_ref = environ.get("GITHUB_REF", "")
+    suffix = "-publish-recovery"
+    tag = helper_ref.removeprefix("refs/tags/").removesuffix(suffix)
+    if (
+        environ.get("GITHUB_EVENT_NAME") != "workflow_dispatch"
+        or environ.get("GITHUB_REPOSITORY") != repo
+        or not SLUG.fullmatch(repo)
+        or not TAG.fullmatch(tag)
+        or helper_ref != f"refs/tags/{tag}{suffix}"
+    ):
+        raise ValueError("Recovery requires a vMAJOR.MINOR.PATCH-publish-recovery tag.")
+    event = json.loads(Path(environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8"))
+    run_id = event.get("inputs", {}).get("recover_release_run", "")
+    if event.get("repository", {}).get("full_name") != repo or not re.fullmatch(
+        r"[1-9][0-9]*", str(run_id)
+    ):
+        raise ValueError("Specify the original release run ID in this repository.")
+    helper = environ.get("GITHUB_SHA", "")
+    if (
+        not SHA.fullmatch(helper)
+        or git("rev-parse", "HEAD") != helper
+        or git("rev-parse", f"{helper_ref}^{{commit}}") != helper
+    ):
+        raise ValueError("The checkout and recovery helper tag must agree.")
+    git("merge-base", "--is-ancestor", helper, f"origin/{branch}")
+
+    stable_ref = f"refs/tags/{tag}"
+    sha = git("rev-parse", f"{stable_ref}^{{commit}}")
+    git("merge-base", "--is-ancestor", sha, helper)
+    path = f"repos/{repo}"
+    release = github_api(f"{path}/releases/tags/{tag}")
+    if (
+        release["tag_name"] != tag
+        or release["draft"]
+        or release["prerelease"]
+        or not release["published_at"]
+    ):
+        raise ValueError(
+            "Recovery requires an already published stable GitHub release."
+        )
+
+    run = github_api(f"{path}/actions/runs/{run_id}")
+    if (
+        str(run["id"]) != str(run_id)
+        or run["repository"]["full_name"] != repo
+        or run["head_repository"]["full_name"] != repo
+        or run["path"] != ".github/workflows/check.yml"
+        or run["event"] != "release"
+        or run["head_branch"] != tag
+        or run["head_sha"] != sha
+        or run["status"] != "completed"
+        or run["conclusion"] not in {"failure", "cancelled", "timed_out"}
+    ):
+        raise ValueError("Recovery requires an interrupted run of this exact release.")
+    jobs = {
+        job["name"]: job
+        for job in github_api(f"{path}/actions/runs/{run_id}/jobs")["jobs"]
+        if job["head_sha"] == sha and job["status"] == "completed"
+    }
+    registry = jobs.get("Check released dependencies and plan publication", {})
+    checks = {
+        step["name"]
+        for step in registry.get("steps", [])
+        if step["conclusion"] == "success"
+    }
+    if (
+        registry.get("conclusion") != "success"
+        or not {
+            "Resolve, fetch, rebuild offline and test",
+            "Check the exact proposed registry entry without credentials",
+        }
+        <= checks
+    ):
+        raise ValueError(
+            "The original release must have passed its registry preflight."
+        )
+    publish = jobs.get("Write the registry version and request a short name", {})
+    if publish.get("conclusion") not in {
+        "failure",
+        "cancelled",
+        "timed_out",
+    } or not any(
+        step["name"] == "Publish the verified tag" and step.get("started_at")
+        for step in publish.get("steps", [])
+    ):
+        raise ValueError(
+            "The original protected publication must have started before stopping."
+        )
+
+    stable_cfg = tomllib.loads(git("show", f"{sha}:.github/qvr-ci.toml"))["release"]
+    manifest = tomllib.loads(git("show", f"{sha}:qvr.toml"))
+    if stable_cfg != cfg or manifest["package"]["version"] != tag[1:]:
+        raise ValueError(
+            "The stable release manifest and publishing configuration must agree."
+        )
+    print(f"Recovering {tag} at {sha} after {run['html_url']}.")
+    return manifest, (tag, f"https://github.com/{repo}.git", sha)
+
+
 def require_main_ci(cfg: dict, sha: str) -> None:
     """Require both source checks from this workflow's push run for the commit."""
     repo = cfg["repository"]
@@ -281,7 +386,14 @@ def read_plan(path: Path, identity: dict, versions: dict, digest: str) -> dict:
     return data["record"]
 
 
-def record_release(mode: str, manifest: dict, cfg: dict, plan_path: Path) -> None:
+def record_release(
+    mode: str,
+    manifest: dict,
+    cfg: dict,
+    plan_path: Path,
+    *,
+    recovery: tuple[str, str, str] | None = None,
+) -> None:
     """Plan, publish once, or replay the registry record in a fresh consumer."""
     from quivers.packages import atindex
     from quivers.packages.atnames import ENTRY_COLLECTION, package_uri
@@ -289,7 +401,7 @@ def record_release(mode: str, manifest: dict, cfg: dict, plan_path: Path) -> Non
     from quivers.packages.release import publish_record
     from quivers.packages.versions import Version
 
-    tag, origin, sha = release_sha(manifest, cfg, os.environ)
+    tag, origin, sha = recovery or release_sha(manifest, cfg, os.environ)
     name = manifest["package"]["name"]
     version = Version.parse(manifest["package"]["version"])
     did, index = cfg["publisher"], "at://" + cfg["index"]
@@ -423,8 +535,8 @@ def main() -> None:
     args = parser.parse_args()
     mode = args.mode
     config = load(CONFIG)
-    manifest = source_manifest(ROOT)
     if mode == "source":
+        source_manifest(ROOT)
         call(
             "python",
             "-m",
@@ -436,11 +548,17 @@ def main() -> None:
         with tempfile.TemporaryDirectory() as tmp:
             test_package(setup_sources(ROOT, config, Path(tmp)))
     elif mode == "require-main-ci":
+        manifest = source_manifest(ROOT)
         _, _, sha = release_sha(manifest, config["release"], os.environ)
         require_main_ci(config["release"], sha)
     elif mode == "registry":
+        source_manifest(ROOT)
         test_package(ROOT)
+    elif os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch":
+        manifest, recovered = recovery_release(config["release"], os.environ)
+        record_release(mode, manifest, config["release"], args.plan, recovery=recovered)
     else:
+        manifest = source_manifest(ROOT)
         record_release(mode, manifest, config["release"], args.plan)
 
 

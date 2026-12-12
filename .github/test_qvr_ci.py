@@ -98,6 +98,180 @@ def test_release_has_no_draft_or_prerelease_path(event, field, value):
 
 
 @pytest.fixture
+def recovery(monkeypatch, tmp_path):
+    helper = "e" * 40
+    tag = "v1.2.3"
+    slug = CFG["release"]["repository"]
+    helper_ref = f"refs/tags/{tag}-publish-recovery"
+    event = {
+        "inputs": {"recover_release_run": "123"},
+        "repository": {"full_name": slug},
+    }
+    event_path = tmp_path / "event.json"
+    env = {
+        "GITHUB_EVENT_NAME": "workflow_dispatch",
+        "GITHUB_EVENT_PATH": str(event_path),
+        "GITHUB_REPOSITORY": slug,
+        "GITHUB_REF": helper_ref,
+        "GITHUB_SHA": helper,
+    }
+    release = {
+        "tag_name": tag,
+        "draft": False,
+        "prerelease": False,
+        "published_at": "2026-12-12T12:00:00Z",
+    }
+    run = {
+        "id": 123,
+        "repository": {"full_name": slug},
+        "head_repository": {"full_name": slug},
+        "path": ".github/workflows/check.yml",
+        "event": "release",
+        "head_branch": tag,
+        "head_sha": SHA,
+        "status": "completed",
+        "conclusion": "cancelled",
+        "html_url": f"https://github.com/{slug}/actions/runs/123",
+    }
+    registry = {
+        "name": "Check released dependencies and plan publication",
+        "head_sha": SHA,
+        "status": "completed",
+        "conclusion": "success",
+        "steps": [
+            {
+                "name": "Resolve, fetch, rebuild offline and test",
+                "conclusion": "success",
+            },
+            {
+                "name": "Check the exact proposed registry entry without credentials",
+                "conclusion": "success",
+            },
+        ],
+    }
+    publish = {
+        "name": "Write the registry version and request a short name",
+        "head_sha": SHA,
+        "status": "completed",
+        "conclusion": "cancelled",
+        "steps": [
+            {"name": "Publish the verified tag", "started_at": "2026-12-12T12:07:00Z"}
+        ],
+    }
+    git_calls = []
+    requests = []
+    refs = {
+        ("rev-parse", "HEAD"): helper,
+        ("rev-parse", f"{helper_ref}^{{commit}}"): helper,
+        ("rev-parse", f"refs/tags/{tag}^{{commit}}"): SHA,
+        ("merge-base", "--is-ancestor", helper, "origin/main"): "",
+        ("merge-base", "--is-ancestor", SHA, helper): "",
+        ("show", f"{SHA}:.github/qvr-ci.toml"): (
+            f'[release]\nrepository="{slug}"\nbranch="main"\npublisher="{DID}"\nindex="{DID}"'
+        ),
+        (
+            "show",
+            f"{SHA}:qvr.toml",
+        ): '[package]\nname="demo"\nversion="1.2.3"\nmodules=["demo"]',
+    }
+    endpoints = {
+        f"repos/{slug}/releases/tags/{tag}": release,
+        f"repos/{slug}/actions/runs/123": run,
+        f"repos/{slug}/actions/runs/123/jobs": {"jobs": [registry, publish]},
+    }
+
+    def git(*args):
+        git_calls.append(args)
+        return refs[args]
+
+    def api(path):
+        requests.append(path)
+        return endpoints[path]
+
+    def recover():
+        event_path.write_text(json.dumps(event), encoding="utf-8")
+        return ci.recovery_release(CFG["release"], env)
+
+    monkeypatch.setattr(ci, "git", git)
+    monkeypatch.setattr(ci, "github_api", api)
+    return SimpleNamespace(**locals())
+
+
+def test_recovery_uses_stable_release_commit_not_helper(recovery):
+    assert recovery.recover() == (MANIFEST, ("v1.2.3", URL, SHA))
+    assert (
+        "merge-base",
+        "--is-ancestor",
+        recovery.helper,
+        "origin/main",
+    ) in recovery.git_calls
+    assert ("merge-base", "--is-ancestor", SHA, recovery.helper) in recovery.git_calls
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("GITHUB_EVENT_NAME", "push"),
+        ("GITHUB_REPOSITORY", "fork/demo"),
+        ("GITHUB_REF", "refs/heads/v1.2.3-publish-recovery"),
+        ("GITHUB_REF", "refs/tags/v1.2.3"),
+        ("GITHUB_REF", "refs/tags/v1.2.3-publish-recovery-other"),
+        ("GITHUB_SHA", SHA),
+    ],
+)
+def test_recovery_rejects_untrusted_dispatch(recovery, field, value):
+    recovery.env[field] = value
+    with pytest.raises(ValueError, match="tag"):
+        recovery.recover()
+    assert not recovery.requests
+
+
+def test_recovery_rejects_untrusted_run_input(recovery):
+    recovery.event["inputs"]["recover_release_run"] = "123/jobs"
+    with pytest.raises(ValueError, match="run ID"):
+        recovery.recover()
+    assert not recovery.requests
+
+
+@pytest.mark.parametrize(
+    ("object_name", "field", "value", "message"),
+    [
+        ("release", "draft", True, "published stable"),
+        ("release", "prerelease", True, "published stable"),
+        ("release", "tag_name", "v1.2.4", "published stable"),
+        ("run", "event", "pull_request", "interrupted run"),
+        ("run", "head_sha", "1" * 40, "interrupted run"),
+        ("run", "head_branch", "main", "interrupted run"),
+        ("run", "head_repository", {"full_name": "fork/demo"}, "interrupted run"),
+        ("run", "path", ".github/workflows/another.yml", "interrupted run"),
+        ("run", "conclusion", "success", "interrupted run"),
+        ("registry", "conclusion", "failure", "registry preflight"),
+        ("registry", "head_sha", "1" * 40, "registry preflight"),
+        ("publish", "steps", [], "must have started"),
+    ],
+)
+def test_recovery_requires_exact_stable_release_and_preflight(
+    recovery, object_name, field, value, message
+):
+    getattr(recovery, object_name)[field] = value
+    with pytest.raises(ValueError, match=message):
+        recovery.recover()
+
+
+def test_recovery_requires_executed_original_registry_plan(recovery):
+    recovery.registry["steps"][1]["conclusion"] = "skipped"
+    with pytest.raises(ValueError, match="registry preflight"):
+        recovery.recover()
+
+
+def test_recovery_refuses_configuration_drift(recovery):
+    key = ("show", f"{SHA}:.github/qvr-ci.toml")
+    recovery.refs[key] = recovery.refs[key].replace(DID, "did:plc:" + "b" * 24)
+    with pytest.raises(ValueError, match="configuration must agree"):
+        recovery.recover()
+
+
+@pytest.fixture
 def registry(monkeypatch, tmp_path):
     from quivers.packages import release
 
