@@ -1,4 +1,21 @@
-# Weighted fragments of type-logical grammar
+# Type-logical grammar
+
+The `tlg` package provides weighted deduction signatures and proof checkers
+for type-logical grammar. This module develops the weighted application and
+composition fragments. To reason with hypothetical arguments, use the
+[sequent chart](tlg/chart.qvr.md) or give the [proof checker](tlg/proof.qvr.md)
+a sequent and an explicit proof. The [worked grammars](tlg/examples/lexicons.qvr.md)
+compare calculi that share a lexicon but license different derivations.
+
+Other modules change the structural operations or the formulas that the grammar
+uses. [Multimodal deduction](tlg/multimodal.qvr.md) distinguishes which modes
+license a structural step. The [Lambek–Grishin chart](tlg/grishin.qvr.md),
+[displacement checker](tlg/hypersequent.qvr.md), and [first-order
+checker](tlg/first_order.qvr.md) cover related calculi. The
+[discontinuity module](tlg/discontinuity.qvr.md) represents separate components
+with labels.
+
+## Weighted fragments of type-logical grammar
 
 With weighted deduction rules, application, composition, and currying each count
 as one step. This lets us ask how often the same string can be derived. A
