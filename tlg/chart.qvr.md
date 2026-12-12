@@ -1,26 +1,27 @@
 # Extending a sequent chart with a lexicon
 
-A grammar can vary the structural rules it inherits independently of the
-categories it assigns to words. [The worked grammars](examples/lexicons.qvr.md)
-illustrate the consequences of this distinction by taking a single lexicon and
-varying first the calculus and then the conditions under which expressions
-combine in one particular mode.
+Changing a grammar’s structural rules can affect which strings it accepts even
+when the lexical assignments are fixed. In [The worked
+grammars](examples/lexicons.qvr.md), we first compare the derivations that
+depend on association and then add a rule that permits application in a
+particular mode.
 
 ## Chart items
 
-For three adjacent words, each assigned a category of the form `Lex(A)`, there
-are two possible bracketings T of the interval [I,J). The chart records each as
-`input(I,J,T)`. Thus both trees are available as antecedents even when the
-calculus precludes reassociation within a proof.
+If three adjacent words each receive a category of the form `Lex(A)`, the chart
+records both possible bracketings over the interval [I,J). An item
+`input(I,J,T)` records one such tree. Either tree is available as an antecedent
+even in a calculus that precludes reassociation within a proof.
 
-To establish that X entails A, we may need to prove either one further sequent or
-two. In the first case `via(X,A,Y,B)` records the requirement that Y entail B,
-and in the second `both` records the two premises that must be established.
+An item `via(X,A,Y,B)` records that X entails A if Y entails B. When a step
+requires two premises, `both` records the sequents that must be established.
 
-Consider, for instance, a division on the left of the turnstile. While the proof
-of the argument is pending, `argument` records the pair of constituents that
-would be replaced by the result of application. Once that proof succeeds, the two
-`inside` rules extend the replacement to the context containing the pair.
+For a division in the antecedent, `argument` records the constituent pair and
+the sequent for the argument. Once the argument proof succeeds, the pair can be
+replaced by the application’s result within the antecedent. The same conditions
+on the position and category of the argument appear in the [sequent rules for
+principal formulas in the
+antecedent](rules.qvr.md#principal-formulas-in-the-antecedent).
 
 ```qvr
 import categorial as C
@@ -140,11 +141,12 @@ export deduction signature LP
 
 ## Mode-specific operations
 
-A functor of category `ModeFwd(m,A,B)` can take an argument of category B only at
-a fork labeled `m`. The extending grammar thus needs to specify both the atom `m`
-and the conditions under which a fork can bear that label. For instance, the
-[mobile mode](examples/lexicons.qvr.md) licenses a premise at that mode for a
-conclusion at the plain mode. The converse would require a separate rule.
+A functor of category `ModeFwd(m,A,B)` can take an argument of category B only
+at a fork labeled `m`. The grammar specifies the atom for the mode and the
+conditions under which a fork can bear that label. The [mobile
+mode](examples/lexicons.qvr.md) allows a premise in one mode to establish a
+conclusion in the plain mode. Licensing the reverse inference would require a
+second rule.
 
 The order of the words is given in the input to this chart. Recovering that order
 from a hybrid proof term would require a further computation.
@@ -165,11 +167,11 @@ export deduction signature Modes
 
 ## Unary adjoints
 
-A structural bracket can enclose an entire constituent, even when the rule we
-apply affects just one hypothesis within that constituent. Under the adjunction
-between diamond and box ([Jäger 2002, Fig.
-2](https://aclanthology.org/W02-2221/)), such a rule preserves the enclosing
-bracket unless the bracket itself figures in the rule that removes it.
+The adjunction between diamond and box gives the introduction and elimination
+rules for a structural bracket. A left rule can change the hypothesis within the
+bracket while preserving the bracket itself. The box rule is a case in which the
+bracket figures in the inference. See [Jäger 2002, Fig.
+2](https://aclanthology.org/W02-2221/).
 
 ```qvr
 #! Moving a constituent across a unary bracket requires a postulate for the mode
@@ -187,12 +189,12 @@ export deduction signature Brackets
 
 ## Additives
 
-To prove A ∧ B, we must be able to prove each conjunct from the same antecedent.
-A corresponding requirement holds of A ∨ B on the left of the turnstile, where
-substituting either disjunct must yield a proof in the same surrounding context
-([Kuznetsov and Okhotin 2017, §5, Fig. 6](https://aclanthology.org/W17-3414/)).
-The two contexts thus travel together in `branch`, including when a unary bracket
-encloses the disjunction.
+To introduce A ∧ B, both conjuncts must follow from the same antecedent. If A ∨
+B occurs in the antecedent, the goal must follow when either disjunct replaces
+it within the same context. This is why `branch` preserves the surrounding
+structure for both premises, even when a unary bracket encloses the disjunction.
+See [Kuznetsov and Okhotin 2017, §5, Fig.
+6](https://aclanthology.org/W17-3414/).
 
 ```qvr
 #! A single rewrite would allow us to choose a disjunct. The left rule requires a
@@ -247,14 +249,13 @@ export deduction signature Unit
 ## Saturation
 
 With `std.semiring.Boolean`, saturation yields the least set of requests and
-established sequents closed under the rules. A series of rotations, for instance,
-can bring us back to the same request, so counting the paths by which we reach a
-sequent would also count the ways of undoing those rotations.
+established sequents closed under the rules. Since successive rotations can
+return to a previous sequent, counting paths would also count the ways of
+undoing a rotation.
 
-The chart considers each bracketing of the input and, given the appropriate
-structural permissions, may also consider every permutation of the leaves. For
-larger inputs, call `Grammar.goals` with an empty list of additional facts, as in
-[the worked grammars](examples/lexicons.qvr.md). Since `depth` bounds the nesting
-of constructors, a failure to find a proof at a particular depth may reflect that
-bound. Exhausting the evaluator’s step budget likewise leaves the question of
-derivability open.
+The chart considers all input bracketings. When the structural permissions also
+allow arbitrary permutations, it can consider each order of the leaves. To
+retrieve complete goals for a larger input, call `Grammar.goals` with an empty
+list of additional facts, as in [the worked grammars](examples/lexicons.qvr.md).
+If the configured term depth or evaluator step budget excludes a derivation,
+absence of a result leaves the sequent’s derivability unresolved.

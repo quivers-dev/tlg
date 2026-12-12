@@ -1,9 +1,9 @@
 # Weighted structural control
 
 A relative pronoun might select a clause missing an argument of type
-`Dia(Box(B))`. The counit of the adjunction licenses the use of this argument in
-a position requiring `B`. What further assumptions would allow us to change its
-position relative to the verb?
+`Dia(Box(B))`. The counit of the adjunction lets this argument occur in a
+position requiring `B`. Changing the argument’s position relative to the verb
+requires a further structural rule.
 
 ```qvr
 import categorial as C
@@ -11,15 +11,16 @@ import categorial as C
 
 ## A marked gap
 
-The three learnable rules retain the vocabulary of the original chart. Only the
-first follows from the counit alone, allowing a functor to take a marked argument
-on its right. Deriving the other two cases—a missing subject and a gap preceding
-a modifier—requires that the marked constituent be able to move rightward past
-its sister.
+The first of the three learnable rules uses the counit to let a functor take a
+marked argument on its right. The rules for a missing subject and for a gap
+preceding a modifier also require the marked constituent to move rightward past
+its sister. The [corresponding sequent
+tests](examples/conformance.qvr.md#checking-the-weighted-fragment) isolate these
+conditions by varying the structural postulate and the presence of the mark.
 
-A grammar can specify which constituents may move in [the sequent
-chart](chart.qvr.md) by extending `Brackets` and declaring a `rewrite` rule for a
-mode of its own.
+To specify which constituents may move in [the sequent chart](chart.qvr.md),
+extend `Brackets` and declare a `rewrite` rule for the mode that marks the
+constituent.
 
 ```qvr
 export deduction signature Control

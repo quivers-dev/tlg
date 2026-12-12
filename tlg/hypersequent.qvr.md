@@ -1,15 +1,16 @@
 # Checking displacement proofs at arbitrary sorts
 
-For [Morrill and Valentín (2010, §2, (2)–(4) and Fig.
-1)](https://aclanthology.org/W10-4406/), a constituent of sort n consists of n +
-1 segments separated by n places at which a second constituent can occur. We can
-thus combine two constituents either by concatenating them or by replacing the
-kth separator of one with the other. Each operation gives rise to a residuated
-triple.
+A constituent of sort n consists of n + 1 segments with n separators.
+Concatenation combines two constituents end to end, and wrap inserts one
+constituent at the kth separator of another. Each operation gives rise to a
+residuated triple. See [Morrill and Valentín (2010, §2, (2)–(4) and Fig.
+1)](https://aclanthology.org/W10-4406/).
 
 A certificate can use either triple at any well-formed sort. [The lexical
 chart](displacement.qvr.md) restricts application to the case of at most one
-separator.
+separator. A proof can test the choice of separator independently of the sort,
+as in the [indexed displacement
+examples](examples/conformance.qvr.md#sorted-displacement).
 
 ## Sorts and residuals
 
@@ -154,11 +155,9 @@ export define flatten(x : Configuration) : D.Option[D.List[Piece]] !{} =
 
 ## Distinguished hyperoccurrences
 
-How can a rule target a discontinuous occurrence when other material already
-fills each of its gaps? We distinguish a subconfiguration in a context and
-specify the material filling its gaps by repeated applications of `First(Wrap(k),
-...)` to that context. The distinguished occurrence thus remains identifiable
-even when all of its separators have been filled.
+To target an occurrence even when its separators are filled, distinguish a
+subconfiguration and record what fills its gaps by applying `First(Wrap(k),
+...)` to the context for each insertion.
 
 ```qvr
 #! A distinguished hyperoccurrence can surround any number of fixed infixes.
@@ -263,9 +262,10 @@ define replace(frame : Context, before : D.Option[D.List[Piece]], after : D.Opti
 
 ## Checking the claimed conclusion
 
-Given a finite certificate, `infer` computes its conclusion, while `check` also
-compares that conclusion with a specified hyperconfiguration and goal. Both
-operations presuppose that the analysis includes the proof.
+Given a finite certificate, `infer` computes its conclusion, while `check`
+compares that conclusion with a specified hyperconfiguration and goal. For a
+worked proof using first-order predicates over positions, see the [Dutch verb
+cluster](examples/first_order.qvr.md#a-dutch-verb-cluster).
 
 ```qvr
 #! The conclusion of a finite proof depends on the validity of every premise,

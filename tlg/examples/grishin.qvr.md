@@ -1,17 +1,17 @@
 # Testing Lambek–Grishin interaction
 
-Does deriving a sentence with two quantified noun phrases require interaction
-between the residuated and coresiduated connectives? For the lexical assignments
-below, the residuated connectives alone suffice. To isolate the contribution of
-the interaction rules, we thus turn to sequents involving a coproduct.
+The residuated connectives suffice to derive *someone loves everyone* with the
+lexical assignments below. To test the [Lambek–Grishin interaction
+rules](../grishin.qvr.md#interaction), we use sequents containing a coproduct as
+well as a product.
 
 ## Two quantified arguments
 
-Following [Kokke (2017, §5)](https://arxiv.org/abs/1709.00728), we assign
-*someone* and *everyone* the product of a determiner and a noun, and *loves* a
-category that takes its object on the right and its subject on the left. This
-assignment predicts that we can derive *someone loves everyone* but leaves open
-which quantifier takes wider scope.
+The lexical assignments give both *someone* and *everyone* the product of a
+determiner and a noun. The category of *loves* predicts an object on its right
+and a subject on its left, so that *someone loves everyone* is derivable. The
+relative scope of its quantifiers depends on how the derivation is interpreted.
+See [Kokke (2017, §5)](https://arxiv.org/abs/1709.00728).
 
 ```qvr
 import tlg.grishin as G
@@ -42,10 +42,9 @@ test "two quantified arguments combine with the transitive verb" =
 
 ## Asking about two formulas
 
-To check the algebraic rules independently of how the sentence chart forms a
-product of adjacent words, we extend `G.Coresiduation` with a rule that treats
-the two input tokens as names for an antecedent and a succedent. Completing the
-span then requires a proof of the sequent they name.
+To test an entailment directly, the extension to `G.Coresiduation` assigns the
+first input token the antecedent and the second the succedent. The span can
+complete only if this antecedent entails that succedent.
 
 ```qvr
 deduction signature Query
@@ -85,10 +84,9 @@ lexicon Sequents for Query
 
 ## Holding the lexicon fixed
 
-The two grammars differ only in whether they import the interaction rules, with
-`Full` importing all four. Since each deduction generates its own type for
-complete goals, we need a separate function to extract the Boolean answer for
-each grammar.
+Both grammars use the same lexical assignments. `Full` adds all four interaction
+rules to the coresiduated grammar. Each deduction generates its own goal type,
+so a different function extracts each answer.
 
 ```qvr
 deduction Independent[W = std.semiring.Boolean] : Word -> Word [start=S, depth=18]
@@ -133,10 +131,9 @@ test "coapplication has a direction even without interaction" =
 
 ## Four contrasts
 
-Each pair must yield a proof in `Full` and fail to yield one in `Independent`. If
-a pair succeeded in both grammars, we could establish its conclusion by
-coresiduation alone and would thus learn little about the corresponding
-interaction rule.
+A pair that yields a proof in both `Full` and `Independent` would test only
+inferences available without interaction. These cases succeed with interaction
+and fail when we remove the interaction rules.
 
 ```qvr
 test "all four Grishin distributives have the same product to coproduct premise" =

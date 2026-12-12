@@ -1,13 +1,13 @@
 # One lexicon under several calculi
 
-Suppose one word takes an N on its left and another takes an S/(N\S) in the same
-position. Could a single lexical entry for *Kim* satisfy either requirement? In
-nonassociative Lambek calculus (NL), an N suffices in both cases, though in the
-second we need to reason about a hypothetical N\S.
+The lexical entry for *Kim* is N. An N can combine with a word that requires an
+N to its left, and it can also satisfy a requirement for S/(N\S) in the same
+position. In the second case we use a hypothetical N\S, an inference already
+available in nonassociative Lambek calculus (NL).
 
-We first ask which strings we can derive when we vary the calculus while keeping
-the lexicon fixed. We then add a structural rule to one grammar and consider how
-to count derivations in the application fragment.
+We compare derivations under different [sequent chart
+signatures](../chart.qvr.md), using the same lexical entries. We then add a
+structural rule for one mode and count derivations in an application grammar.
 
 ## Lexical choices
 
@@ -65,10 +65,10 @@ program tree : Word -> Answer
 
 ## Querying the checked chart
 
-For a larger input, we can retrieve its complete goals by passing an empty list
-of additional facts to the generated `goals` computation. The two grammars have
-distinct item types, so we qualify the constructors by the grammar that generated
-them. In the tests, `n` fixes the length of the word tensor.
+Pass an empty list of additional facts to `goals` to retrieve the complete goals
+for an input. The two grammars generate distinct item types, so qualify the
+constructors by their grammar. In each test, `n` fixes the length of the word
+tensor.
 
 ```qvr
 define closed[n : Nat](words : String[Fin n]) : Bool !{} =
@@ -118,11 +118,10 @@ test "the same lexicon distinguishes L from NL" [numbers=float64] =
 
 ## An extension owned by the grammar
 
-The local rule `borrow_mobile` licenses a premise in the mobile mode at a plain
-fork, implementing one direction of the linkage in [Hepple (1995,
-§5)](https://aclanthology.org/E95-1018/). A second lexicon adds entries for both
-the mobile mode and the fixed mode, allowing us to test whether the latter
-remains unaffected.
+The rule `borrow_mobile` allows a conclusion at a plain fork to follow from a
+premise in the mobile mode. The second lexicon adds entries for both the mobile
+and fixed modes, letting us test the effect of a link restricted to one mode.
+See [Hepple (1995, §5)](https://aclanthology.org/E95-1018/).
 
 ```qvr
 deduction signature Extended
@@ -196,8 +195,8 @@ requirement by projection. An expression of category N ∨ A would require the v
 to accept A as well. Substituting N ∨ N lets us check that the difficulty lies
 with the second disjunct.
 
-What if N ∨ A itself occurs in the argument position of the verb’s category, as
-it does for *some*? In that case an N suffices to establish the disjunction.
+When N ∨ A is itself the category that a functor requires, as with *some*, an N
+suffices to establish the disjunction by introduction.
 
 ```qvr
 test "a join on the left requires both readings of the lexical item" =
@@ -233,16 +232,15 @@ test "exchange is opt-in" =
 
 ## Counting derivations instead
 
-To count derivations in the application fragment, extend `T.NonAssociative` and
-assign categories directly, omitting `Lex`. Since application combines two
-nonempty spans into a strictly longer span and the only unary rule maps an alias
-to N, the resulting grammar is acyclic. Extending `T.Lambek` would also import
-currying, in which case the compiler would require a policy for cyclic
-dependencies.
+To count derivations in the application fragment, extend the [weighted
+signature](../../tlg.qvr.md#application-and-composition) `T.NonAssociative` and
+assign categories without `Lex`. Application combines two nonempty spans into a
+strictly longer span, and the only unary rule maps an alias to N, so the grammar
+is acyclic. Extending `T.Lambek` also imports currying and would require a
+policy for cyclic dependencies.
 
-In this lexicon *Kim* can receive N either directly or by the local rule for
-names. We thus predict two derivations of *Kim runs*, both of which depend on the
-order of the words.
+*Kim* can receive N from a lexical entry or through `local_name`. This yields
+two derivations of *Kim runs*, each of which requires *Kim* to precede *runs*.
 
 ```qvr
 deduction Counted[W = std.semiring.Counting] : Word -> Word [start=S, depth=5]

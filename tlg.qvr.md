@@ -1,11 +1,10 @@
 # Weighted fragments of type-logical grammar
 
-How many proofs does a sentence have if a functor that selects a product can also
-undergo currying? The answer depends in part on which operations the grammar
-counts as steps in a proof. Here application, composition, and currying each
-count as one step. In the [native sequent chart](tlg/chart.qvr.md) we ask whether
-a proof exists, allowing, among other things, the introduction of a hypothetical
-argument.
+With weighted deduction rules, application, composition, and currying each count
+as one step. This lets us ask how often the same string can be derived. A
+separate question is whether a sentence has a proof, even if that proof requires
+a hypothetical argument. For that question, use [native sequent
+chart](tlg/chart.qvr.md).
 
 ```qvr
 import categorial as C
@@ -15,11 +14,11 @@ export C.product_clause
 
 ## Application and composition
 
-The [lifting test](tlg/examples/lexicons.qvr.md) turns on a distinction between
-two calculi that both lack a rule of association. In the application fragment
-(AB), one can apply a functor to an argument. In nonassociative Lambek calculus
-(NL), one can in addition abstract over that argument. We retain the name
-`NonAssociative` for AB to preserve compatibility with the bundled grammar.
+The two calculi compared in [lifting test](tlg/examples/lexicons.qvr.md) both
+preclude association. The application fragment (AB) permits a functor to combine
+with its argument, while nonassociative Lambek calculus (NL) also permits
+abstraction over that argument. The identifier `NonAssociative` retains its
+meaning from the bundled grammar, where it denotes AB.
 
 ```qvr
 #! The application fragment of NL omits division introduction.
@@ -33,12 +32,13 @@ export deduction signature Associative
 
 ## Products
 
-With the shared product rules in `Lambek`, a functor that selects a product can
-(i) apply to the product of its two arguments or (ii) undergo currying and apply
-to each argument in turn. A grammar that counts these derivations separately
-assigns two proofs to the same string. A second source of ambiguity arises in
-[the local counting grammar](tlg/examples/lexicons.qvr.md), where the same word
-can receive its category in two ways.
+When a functor selects a product, `Lambek` allows us to form the product and
+apply the functor to it, or to curry the functor and apply it to each factor in
+turn. A grammar that counts these derivations separately assigns two proofs to
+the same string. Ambiguity can also arise when a word receives the same category
+in two ways, as in [the local counting grammar](tlg/examples/lexicons.qvr.md).
+The [weighted modal rules](tlg/multimodal.qvr.md) provide a separate signature
+for deductions that use marked arguments.
 
 ```qvr
 #! The bundled grammar combines composition with product introduction and

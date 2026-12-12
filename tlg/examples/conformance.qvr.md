@@ -1,20 +1,18 @@
 # Sequent and interpretation tests
 
-A grammar might still admit a sentence after we reverse the order of two words,
-though the new derivation may have little in common with the original one. To
+Reversing two words can leave a sentence derivable for a different reason. To
 isolate the contribution of a particular inference, we vary a premise, an order,
 a modality, or a structural permission. For each positive result, `proved`
-requires the certificate returned by search to pass the checker under the same
-calculus. [The lexicon tests](lexicons.qvr.md) ask which of these distinctions we
-can observe in parsing a string of words.
+requires a certificate returned by search that passes the [proof
+checker](../proof.qvr.md). [The lexicon tests](lexicons.qvr.md) make related
+comparisons with fixed lexical assignments.
 
 ## Initial sequents
 
-In NL, the only step available for an atomic identity is to close the proof. More
-generally, we check the certificates returned by successful searches and
-distinguish three circumstances under which a search might fail to return one.
-The sequent may be ill formed, the alternatives may be exhausted, or the search
-may be incomplete.
+An atomic identity in NL closes the proof. If search returns a certificate, we
+check it against the [rules of the calculus](../rules.qvr.md). Otherwise, the
+result distinguishes an ill-formed sequent, a search that exhausted its
+alternatives, and one that exhausted its contraction budget.
 
 ```qvr
 import std.data as D
@@ -52,10 +50,9 @@ define proved(calc : Calculus, s : Sequent) : Bool !{} =
 
 ## Residuation
 
-If A/B can take B on its right, having a B on its left should not suffice for
-application. We can distinguish this restriction on position from the restriction
-on the category of the argument by keeping the position fixed and substituting A
-for B.
+Rightward application requires a constituent of category B to the right of A/B.
+Reversing these constituents tests their order. Substituting another category
+while leaving the position fixed tests the argument requirement.
 
 ```qvr
 test "application checks direction and consumes exactly one argument" =
@@ -86,10 +83,11 @@ test "both type liftings require hypothetical reasoning even in NL" =
     expect P.prove(calc=NL, s=Entails(Hyp(a), C.Over(b, C.Over(b, a)))) == P.Refuted
 ```
 
-Why should composition (§6, III) distinguish L from NL when lifting does not? To
-compose A/B with B/C, we need the hypothetical C to combine first with B/C. A
-rotation makes the two sisters, while preserving the relative order of the
-functors. Reversing that order would require a further structural rule.
+To compose A/B with B/C, the hypothetical C must combine first with B/C.
+Association makes these constituents sisters while preserving the order of the
+two functors. Reversing their order requires another structural rule. The
+[lexical composition example](lexicons.qvr.md#isolating-association) asks how
+this matters for a word that takes the resulting constituent.
 
 ```qvr
 test "association licenses harmonic composition without changing order" =
@@ -132,11 +130,11 @@ test "product respects association and permutation independently" =
 
 ## Empty antecedents
 
-A grammar might reject an empty root while admitting an empty antecedent within a
-larger proof. To distinguish the two possibilities, we ask whether a single word
-can yield B when doing so requires a proof of A\A from an empty antecedent. We
-can make the same distinction with a product whose left factor has an empty
-antecedent.
+A single word can yield B by application only if its argument A\A can be proved
+from the empty antecedent. This tests whether the [calculus admits an empty
+subproof](../structure.qvr.md#an-empty-proof-obligation), even when the goal has
+a nonempty antecedent. The product example checks whether a left factor can
+likewise follow from an empty antecedent.
 
 ```qvr
 test "ordinary L refuses empty hypotheses even inside a nonempty goal" =
@@ -220,10 +218,9 @@ test "hybrid linkage is directional for products and contravariant for division"
     expect P.prove(calc=mixed, s=Entails(Hyp(C.Tensor(i, a, b)), C.Tensor(i, b, a))) == P.Refuted
 ```
 
-If the bracket licenses exchange and the box licenses the use of the argument in
-its new position, two predictions follow. Removing the bracket should preclude
-exchange, and retaining it while removing the box should still preclude
-application.
+If exchange requires a structural bracket and application in the new position
+requires a box, then removing the bracket should prevent exchange. Retaining the
+bracket and removing the box should allow exchange but prevent application.
 
 ```qvr
 test "only marked structural subtrees may cross the controlled boundary" =
@@ -323,10 +320,9 @@ test "weakening, expansion and contraction act in their declared directions" =
 
 ## A certificate written by hand
 
-To check the two-premise rule independently of search, we construct a certificate
-whose first premise proves B from B and whose second proves A from A. Changing
-either the goal or the number of premises recorded in the certificate should
-invalidate this proof.
+The certificate proves B from B in the first premise and A from A in the second.
+Varying the goal tests whether the certificate is valid for that sequent.
+Varying the number of premises tests whether it instantiates the rule.
 
 ```qvr
 test "a changed goal or a fabricated subproof fails replay" =
@@ -342,10 +338,11 @@ test "a changed goal or a fabricated subproof fails replay" =
 
 ## From a proof to a lambda term
 
-Consider an assignment consisting of a single free variable at index zero. In
-interpreting the certificate for lifting, abstraction introduces a binder,
-shifting the free variable to index one. Omitting the sole lexical meaning leaves
-the assignment incomplete.
+A lexical assignment consisting of one free variable at index zero gives the
+[interpretation of lifting](../semantics.qvr.md#logical-steps) a variable that
+must remain free under abstraction. The new binder thus shifts this variable to
+index one. The interpreter also checks that the lexical assignment includes a
+term for the sole hypothesis.
 
 ```qvr
 define read_proof(calc : Calculus, s : Sequent, terms : D.List[L.Lambda.Term]) : D.Option[L.Lambda.Term] !{} =
@@ -406,11 +403,12 @@ test "a discharged gap can be medial, an ordinary slash cannot" =
     expect G.infer(p=G.Abstract(G.Suffixation, 3, clause)) == D.None
 ```
 
-If we discharge the argument intervening between the two halves of a split
-resource, the halves become adjacent and can be identified with the original
-resource. Neither half alone qualifies as an ordinary occurrence, though
-infixation allows us to discharge the two peripheral pieces together (p. 1237,
-Σ.8–11).
+Discharging the intervening argument brings the two halves of the split resource
+into contact, so the calculus can replace them by the original resource.
+Infixation allows us to discharge the peripheral pieces together, whereas a
+single split marker is insufficient as a whole occurrence (p. 1237, Σ.8–11). See
+the [definitions of extraction and
+infixation](../discontinuity.qvr.md#abstraction).
 
 ```qvr
 test "complementary markers rejoin only when their contents are adjacent" =
@@ -496,10 +494,10 @@ test "product, exchange and meet preserve lexical assignments" =
     expect read_proof(calc=With(WithUnit, NL), s=Entails(Empty, C.One), terms=D.Nil) == D.Some(L.Lam(L.Lambda.Term.var(0)))
 ```
 
-Suppose the two occurrences identified by expansion have the same category but
-different lexical meanings. The syntactic proof remains valid, though its
-interpretation would require us to identify two distinct meanings. In weakening,
-only the meaning on the retained side contributes to the result.
+When two occurrences assigned the same category have different lexical meanings,
+the expansion proof is syntactically valid, but [interpreting the structural
+step](../semantics.qvr.md#structural-steps) requires the two terms to agree. A
+weakening proof uses only the meaning on the retained side.
 
 ```qvr
 test "nonlinear rules track lexical equality and weakening" =
@@ -516,11 +514,12 @@ test "nonlinear rules track lexical equality and weakening" =
 
 ## A local postulate
 
-If we license only one direction of the exchange allowed by the preset, the proof
-should succeed only in that direction, yielding a pair whose first member is the
-meaning of the second hypothesis. We also check four ways a postulate can be ill
-formed. It can mention an undeclared mode, delete a resource, permit unbounded
-growth in structural depth, or repeat a variable.
+Adding a single directional postulate permits the marked constituent to move to
+the other side. The resulting pair must have the second hypothesis’s meaning
+first. We also test how [postulate
+validation](../structure.qvr.md#checking-a-structural-postulate) handles an
+undeclared mode, deletion of a resource, growth in structural depth, and a
+repeated variable.
 
 ```qvr
 test "a structural postulate can move a marked constituent across just one sibling" =
@@ -563,9 +562,9 @@ test "compatible lexical features do not prove an identity" =
 
 ## Disjunction readings
 
-In introducing A ∨ B from B, the second injection places the original free
-variable under two binders. In eliminating A ∨ A by cases, we can pass the same
-continuation—the identity function—to both alternatives.
+In introducing A ∨ B from B, the second injection binds two branch
+continuations, shifting the original free variable by two. In a proof by cases
+on A ∨ A, both alternatives receive the identity continuation.
 
 ```qvr
 test "the injection and case readings of additive disjunction bind the correct variables" =
@@ -633,10 +632,11 @@ test "division on the second separator cannot discharge the first" =
     expect H.check(p=H.DivisionL(H.Here, C.Left, k, c, H.Identity(a), H.Identity(c)), x=H.Combine(k, H.Vector(a), H.Vector(down)), a=c)
 ```
 
-Since the cut formula surrounds a fixed infix, substituting its proof must
-preserve the infix. A frame that selects the entire antecedent would violate this
-requirement. We also distinguish the empty configuration and the separator from
-the formulas I and J that denote them, respectively.
+Since the cut formula surrounds a fixed infix, the proof substituted for it must
+preserve that infix. A frame selecting the entire antecedent fails to meet this
+condition. The remaining cases test the inference rules that relate the empty
+configuration and the separator to I and J, respectively. See [context
+substitution](../hypersequent.qvr.md#context-substitution).
 
 ```qvr
 test "discontinuous cut leaves fixed infixes in the same positions" =

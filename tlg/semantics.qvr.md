@@ -1,18 +1,17 @@
 # Interpreting a checked proof
 
-Following the correspondence between application and abstraction in [Hepple
-(1995, §§2, 6)](https://aclanthology.org/E95-1018/), we assign a lambda term to
-each hypothesis in left-to-right order, skipping the structural brackets
-enclosing it. Once the proof determines which expression serves as the argument
-of a functor, we can disregard the direction and mode of the slash in
-interpreting the application.
+The direction and mode of a slash constrain which constituent can serve as the
+argument. Once the proof identifies that constituent, its term can be combined
+with the functor by lambda application. We assign terms to hypotheses in
+left-to-right order, irrespective of the brackets enclosing them. See [Hepple
+(1995, §§2, 6)](https://aclanthology.org/E95-1018/).
 
 ## From a frame to a position
 
-To locate the term assigned to a particular hypothesis, we count the hypotheses
-in each left sibling encountered on the path back to the root. Replacing the
-terms at the resulting offset preserves the assignments outside the distinguished
-subtree.
+To locate the term assigned to a hypothesis, count the hypotheses in the left
+siblings recorded by the [frame](structure.qvr.md#the-distinguished-occurrence).
+Replacing terms at the resulting offset preserves the assignments outside the
+distinguished subtree.
 
 ```qvr
 import std.data as D
@@ -59,12 +58,11 @@ define weaken(xs : D.List[L.Lambda.Term]) : D.List[L.Lambda.Term] !{} =
 
 ## Structural steps
 
-A structural postulate permutes the lexical meanings according to the list of
-positions computed by [the same matcher](postulate.qvr.md) that constructs the
-syntactic premise. Contraction copies the block of terms corresponding to a
-subtree. But since two occurrences of the same category can have different
-meanings, the converse operation in expansion can identify the two blocks only if
-their lexical assignments agree.
+The positions computed by [the same matcher](postulate.qvr.md) determine how a
+structural postulate permutes the lexical meanings. Contraction copies the terms
+assigned to a subtree. Expansion can identify two occurrences with the same
+category, but the corresponding terms must also agree if the proof is to receive
+an interpretation.
 
 ```qvr
 define permute(order : D.List[Int], xs : D.List[L.Lambda.Term]) : D.Option[D.List[L.Lambda.Term]] !{} =
@@ -213,11 +211,12 @@ define enclose(inference : Inference, term : L.Lambda.Term) : L.Lambda.Term !{} 
 
 ## Combining subproofs
 
-For application, we replace the functor and the terms in its argument span by a
-single term in the continuation. The difference between product and meet
-introduction lies in which terms each premise can use. The two premises divide
-the environment between them in the former case, while each takes the entire
-environment in the latter.
+In application, a single term for the applied functor replaces the terms for the
+functor and its argument in the continuation. Product introduction partitions
+the terms between the two premises, one for each factor. Meet introduction makes
+the same terms available to both premises. The [examples with projections and
+the unit](examples/conformance.qvr.md#proof-interpretations-beyond-application)
+compare the terms these rules produce.
 
 We encode disjunction using Church injections and two case continuations. In this
 interpretation the unit denotes the identity function, and the modal rules leave
@@ -309,10 +308,11 @@ where
 ## Interpreting the root
 
 Given the original sequent, its certificate, and the lexical assignment,
-`meaning` checks the syntactic proof and the number of terms in the assignment.
-The resulting term of `std.syntax.lambda` may still contain redexes. This check
-leaves the semantic types of lexical constants unspecified and cannot guarantee
-that an arbitrary user term normalizes.
+`meaning` checks the [syntactic proof](proof.qvr.md#certificates) and verifies
+that each hypothesis has an assigned term. The resulting term of
+`std.syntax.lambda` may still contain redexes. The check leaves the semantic
+types of lexical constants unspecified, and termination of normalization may
+depend on the term.
 
 ```qvr
 #! A reading requires a well-formed sequent, a valid proof, and one meaning for

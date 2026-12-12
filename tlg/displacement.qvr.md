@@ -1,19 +1,19 @@
 # Lexical charts for displacement
 
-In the displacement calculus of [Morrill and Valentín (2010,
-§§2–5)](https://aclanthology.org/W10-4406/), a separator marks a position at
-which one expression can interrupt another. We consider (i) application with at
-most one separator and (ii) the permutation closure construction for the
-restricted T fragment. The [hypersequent checker](hypersequent.qvr.md) accepts
-proofs that use higher sorts and arbitrary valid separator indices.
+A separator marks the position where one expression can interrupt another. For a
+constituent with at most one separator, the chart below checks whether an
+argument can fill that position. A second chart recognizes the permutation
+closure for the restricted T fragment. See [Morrill and Valentín (2010,
+§§2–5)](https://aclanthology.org/W10-4406/). For proofs at higher sorts and
+arbitrary valid separator indices, use the [hypersequent
+checker](hypersequent.qvr.md).
 
 ## Coordinates and the discontinuous unit
 
 A constituent of category A occupying [I,J) and [K,L) leaves [J,K) available for
-an intervening expression. In the chart we record this constituent as
-`pair(I,J,K,L,A)`. When both components are empty, as in `pair(I,I,K,K,Sep)`, the
-resulting pair represents the discontinuous unit J in Fig. 1. Its endpoints must
-still be boundaries of the input.
+an intervening expression. The chart records it as `pair(I,J,K,L,A)`. If both
+components are empty, `pair(I,I,K,K,Sep)` represents the discontinuous unit J in
+Fig. 1, with endpoints restricted to the boundaries of the input.
 
 ```qvr
 import grammar.yield as Y
@@ -34,10 +34,11 @@ export deduction signature Separators
 
 ## Lexicalizing a split expression
 
-Assigning `Initial(A)` to one word and `Final(A)` to another allows any two
-halves bearing the same A to combine. If several split expressions have this
-category, we can distinguish the lexical entries in their labels and remove the
-distinction by a local rule once the two halves have combined.
+Assigning `Initial(A)` and `Final(A)` to two words allows the chart to combine
+lexical items sharing the category A. If several split expressions have that
+category, a grammar can give each matching pair its own label and remove the
+label after the two halves combine. See the [derivation with split lexical
+entries](examples/wrapping.qvr.md#split-lexical-entries).
 
 ```qvr
 #! The two halves of a split lexical entry share the label A, which can include
@@ -104,12 +105,13 @@ a type of the form (A ↑ I) ↓ B, where A and B are atomic. A word of the latt
 type can occur anywhere in a string of type A, yielding a string of type B. We
 write this transition as `Insert(B,A)`, with the result first.
 
-By Theorem 7, once we choose a seed, it suffices to ask whether the remaining
-occurrences can be ordered into a path of transitions ending in S. To consider a
-transition out of its linear order, `scan` defers the preceding occurrences in a
-second list. Only `consume` removes an occurrence from consideration, and
-`rewind` restores the deferred prefix before we choose again. The path must
-exhaust both lists.
+By Theorem 7, after choosing a seed we ask whether the remaining occurrences can
+be ordered into a sequence of transitions ending in S. To try a transition out
+of order, `scan` sets aside the preceding occurrences in a second list.
+`consume` removes the chosen transition, and `rewind` restores the preceding
+ones before the next choice. Both lists must be empty at the end. The [Mix
+example](examples/wrapping.qvr.md#mix) illustrates why the order of occurrences
+in the input can vary.
 
 ```qvr
 #! Use Seed for atomic categories and Insert for transitions (A ↑ I) ↓ B between

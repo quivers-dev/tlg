@@ -1,15 +1,14 @@
 # Lambek–Grishin calculus
 
-What follows from a sequent with a product on the left and a coproduct on the
-right? In the Lambek–Grishin calculus (LG), four interaction rules relate the two
-families of connectives, each pairing a residual of the product with a difference
+In Lambek–Grishin calculus (LG), four interaction rules derive conclusions from
+a sequent with a product on the left and a coproduct on the right. In each
+conclusion, the two formulas use a residual of the product and a difference
 associated with the coproduct.
 
-In the presentation of LG in [Kokke (2017,
-§2)](https://arxiv.org/abs/1709.00728), residuation and monotonicity relate
-formulas to one another directly. Given a request `need(A,B)`, the question is
-thus whether A entails B. [The common chart rules](chart.qvr.md) record a proof
-of this entailment as `done(A,B)`.
+Residuation and monotonicity relate formulas directly. In the notation of [The
+common chart rules](chart.qvr.md), `need(A,B)` asks whether A entails B and
+`done(A,B)` records a proof of the entailment. See [Kokke (2017,
+§2)](https://arxiv.org/abs/1709.00728).
 
 ## Residuation
 
@@ -57,11 +56,13 @@ export deduction signature Coresiduation
 
 ## Interaction
 
-From the same premise, `Times(A,B) ⇒ Plus(C,D)`, we obtain four conclusions
-depending on (i) which factor of the product occurs in the difference and (ii)
-which summand of the coproduct occurs in the division. Since `via` proceeds from
-a conclusion to the premise needed to establish it, the common premise occurs
-last in each clause. The rules license only the indicated direction of inference.
+The four interaction rules share the premise `Times(A,B) ⇒ Plus(C,D)`. Their
+conclusions differ in which factor of the product occurs in the difference and
+which summand of the coproduct occurs in the division. Since `via` records the
+step from the conclusion to the premise needed to prove it, the shared premise
+occurs last in each clause. The [four derivation
+tests](examples/grishin.qvr.md#four-contrasts) compare the grammars with and
+without interaction.
 
 ```qvr
 export deduction signature Interaction
@@ -81,10 +82,10 @@ the form `Lex(A)`. Extending `Sentences` alone restricts the grammar to the
 residuated family, while extending `Sentences` and `Coresiduation` makes both
 families available independently.
 
-As in [the sequent chart](chart.qvr.md), the bound on term depth must accommodate
-the intermediate formulas in a proof. Use Boolean saturation, since residuation
-can lead back to the same request and a count of paths would thus depend on how
-often the chart revisited it.
+Set a term depth that accommodates the intermediate formulas in a proof and use
+Boolean saturation. Residuation can return the chart to a previous request, so
+the number of paths depends on how often the chart revisits it. The same
+restriction applies to reversible steps in [the sequent chart](chart.qvr.md).
 
 ```qvr
 export deduction signature Sentences

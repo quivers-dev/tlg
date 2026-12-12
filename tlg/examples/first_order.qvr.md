@@ -1,11 +1,10 @@
 # Checking a first-order analysis
 
-A proposed analysis might use every lexical occurrence once but allow a variable
-to escape its scope. Conversely, it might respect the scope of each quantifier
-but use a lexical occurrence twice. We use the [MILL1
-checker](../first_order.qvr.md) to vary these properties independently before
-considering their consequences for a Lambek translation and a discontinuous verb
-phrase.
+An analysis can account for the position of a constituent while using one of its
+lexical occurrences twice, or use each occurrence once while allowing a witness
+to escape its scope. We test these conditions independently with the [MILL1
+checker](../first_order.qvr.md) and then apply the translation to ordinary
+Lambek categories and to a discontinuous verb phrase.
 
 ## Counting occurrences
 
@@ -56,10 +55,10 @@ test "linear implication abstracts one occurrence" =
 
 ## Rigidity of a parameter
 
-How do we prevent universal introduction from binding a parameter already free in
-a hypothesis? When we read the hypothesis under the new binder, its free index
-increases by one. Substituting a term under an existential should have the same
-effect on the free index of the term.
+To check universal introduction, we compare two proposed conclusions that differ
+in the index of a parameter already free in a hypothesis. Reading that
+hypothesis under the new binder increases the index by one. Substitution under
+an existential must also shift the free index of the substituted term.
 
 ```qvr
 test "a quantifier cannot capture an older parameter" =
@@ -79,11 +78,12 @@ test "a quantifier cannot capture an older parameter" =
 
 ## Existential elimination
 
-The witness introduced in eliminating an existential is available to the
-continuation, where it can serve as a witness for a further existential or as the
-argument of a predicate applying to every witness. But identifying it with a
-parameter of a different hypothesis or allowing it to escape the continuation
-would violate the eigenvariable condition, even under another quantifier.
+The continuation can use the [fresh witness](../first_order.qvr.md#quantifiers)
+from existential elimination to introduce another existential or to apply a
+universally quantified implication. Identifying the witness with a parameter
+from another hypothesis would violate freshness, and allowing it to remain free
+in the conclusion would violate its scope, even if another quantifier
+intervenes.
 
 ```qvr
 test "the eigenvariable is fresh and local to the continuation" =
@@ -130,11 +130,11 @@ test "a uniform witness can be used after universal introduction" =
 
 ## Terms with internal structure
 
-In the hierarchy of §6, each application of the successor function adds a level
-to the term occurring as the argument of a predicate. From ∀x.s(x) we can thus
-obtain a universal one level up by specializing at the successor of a fresh
-parameter and generalizing over that parameter. For existential introduction we
-hold the predicate fixed and vary only the proposed witness.
+In the hierarchy of §6, applying the successor function increases the level of
+the term used as the predicate’s argument. From ∀x.s(x), we can specialize at
+the successor of a fresh parameter and then generalize over the parameter. For
+existential introduction, we hold the predicate fixed and vary the proposed
+witness.
 
 ```qvr
 test "a complex witness is compared structurally" =
@@ -152,11 +152,13 @@ test "a complex witness is compared structurally" =
 
 ## Translating both slashes and product
 
-In [§3.2](https://arxiv.org/abs/1305.6238) the determiner occupies 4–5 and the
-noun 5–6. Thus the argument of the rightward slash must begin at 5. A verb
-following the noun phrase takes a leftward argument ending at 6. For a product
-spanning 4–6, the position of the interior boundary at 5 can be existentially
-bound. We also vary the mode of the slash while holding the atom names fixed.
+The determiner and noun occupy 4–5 and 5–6 in
+[§3.2](https://arxiv.org/abs/1305.6238). Thus the argument of the rightward
+slash must start at 5. A following verb takes the noun phrase as a leftward
+argument ending at 6. The interior boundary of a product spanning 4–6 can be
+existentially bound. We also check that the
+[translation](../first_order.qvr.md#from-a-lambek-category-to-a-formula)
+restricts which modes a slash can use.
 
 ```qvr
 test "Lambek connectives constrain the shared endpoints" =
@@ -250,13 +252,16 @@ define words() : D.List[M.Logic.Formula] !{} =
     return D.Cons(jan, D.Cons(henk, D.Cons(cecilia, D.Cons(de, D.Cons(hippos, verbs)))))
 ```
 
-Combining *voeren* with *de nijlpaarden* yields `inf(4,6,8,9)`, which in turn
-combines with *helpen* and *Cecilia* to yield `inf(3,6,7,9)`. The highest verb,
-*zag*, takes this result and the first two names as its arguments.
+Combining *voeren* with *de nijlpaarden* yields `inf(4,6,8,9)`. Combining this
+result with *helpen* and *Cecilia* yields `inf(3,6,7,9)`. The highest verb,
+*zag*, takes that expression together with *Jan* and *Henk*.
 
-What if we change the end of the first segment in the instantiation for *helpen*
-from 6 to 5? The proposed proof still uses each of the eight words once, but the
-endpoints of the discontinuous argument now disagree.
+Changing the end of the first segment in the instantiation for *helpen* from 6
+to 5 leaves the eight lexical occurrences intact. The proof fails because the
+two predicates now disagree about a position in the discontinuous argument.
+Compare the way an [indexed displacement
+proof](../hypersequent.qvr.md#the-second-separator) distinguishes separator
+positions at the same sort.
 
 ```qvr
 define four_arguments(i : Int, a : M.Logic.Term, b : M.Logic.Term, c : M.Logic.Term, d : M.Logic.Term) : Proof !{} =
@@ -287,9 +292,9 @@ test "a discontinuous infinitive must match all four positions" =
 ## From a lexical assignment to a sentence
 
 In *Kim admires Sandy*, the verb occupies [1,2), so we can instantiate the two
-universals in turn at the end of the object (3) and the start of the subject (0).
-Interchanging the hypotheses for the names would preserve their unindexed
-categories while violating the positional requirements of the verb.
+universals at the end of the object (3) and the start of the subject (0),
+respectively. Swapping the hypotheses for *Kim* and *Sandy* preserves their
+unindexed categories but violates the positional requirements of the verb.
 
 ```qvr
 test "the position translation distinguishes two occurrences of np" =
@@ -304,9 +309,10 @@ test "the position translation distinguishes two occurrences of np" =
     expect not check_sentence(xs=D.Cons(v, D.Cons(np, D.Cons(np, D.Nil))), p=Apply(subject, Hyp(0)), goal=s)
 ```
 
-By discharging the sole hypothetical A, we obtain a closed proof of A/A from an
-empty lexical assignment. This possibility distinguishes the position translation
-from L with the restriction to nonempty antecedents.
+Discharging the sole hypothetical A yields a closed proof of A/A from an empty
+lexical assignment. This possibility distinguishes the position translation from
+L with its [restriction to nonempty
+antecedents](../structure.qvr.md#an-empty-proof-obligation).
 
 ```qvr
 test "MILL1 admits the empty proof context" =

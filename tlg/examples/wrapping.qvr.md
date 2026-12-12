@@ -1,19 +1,18 @@
 # Lexical tests for discontinuity
 
 Two grammars defined using [the displacement chart](../displacement.qvr.md)
-require equal numbers of occurrences of *a*, *b*, and *c*. They differ in whether
-those occurrences must form three blocks. We then turn to two expressions whose
-parts occupy the same positions but differ in which expression serves as the
-functor.
+require equal numbers of *a*, *b*, and *c*, and only one requires three
+contiguous blocks. In a third grammar we keep the two parts of a discontinuous
+expression at the same positions and vary whether it serves as the functor or
+the argument.
 
 ## Three equal blocks
 
-In [Morrill and Valentín (2010, §4, (7))](https://aclanthology.org/W10-4406/), A,
-B, and C each have sort one. Combining the first entry for *b* with J on its left
-and then adding *c* and *a*, in that order, yields a₁ + 1 + b₁ + c₁ of type A.
-The second entry for *b* allows us to insert a further *b* at the separator while
-retaining a separator for the next step. We take A ⊙ I as the goal of the local
-rule.
+A, B, and C each have sort one. The first entry for *b* combines with J on its
+left. Adding *c* and then *a* yields a₁ + 1 + b₁ + c₁ of type A. The second
+entry for *b* lets us insert another *b* at the separator and leaves a separator
+for the next step. The local rule takes A ⊙ I as the goal. See [Morrill and
+Valentín (2010, §4, (7))](https://aclanthology.org/W10-4406/).
 
 ```qvr
 import tlg.displacement as D
@@ -40,10 +39,9 @@ define blocks[n : Nat](words : String[Fin n]) : Bool !{} =
             return false
 ```
 
-The base case gives us *abc*, and a single recursion gives us *aabbcc*. If
-matching the number of occurrences of each letter sufficed, we should also obtain
-*abcabc* and *bac*. Conversely, requiring just the order of the blocks would
-admit *aabcc*, which is missing a *b*.
+The base case gives *abc*, and one recursive step gives *aabbcc*. The strings
+*abcabc* and *bac* preserve the counts while disrupting the block order. The
+string *aabcc* preserves the order but has one too few occurrences of *b*.
 
 ```qvr
 test "the inner b fills the separator left by the recursive block" =
@@ -57,9 +55,11 @@ test "the inner b fills the separator left by the recursive block" =
 ## Mix
 
 The grammar of §4 (9) assigns one occurrence of *a* to the initial state A. The
-remaining entries take us from A to B, from B to S, and from S back to A. Thus
-any path from the seed that ends in S must consume equal positive numbers of *a*,
-*b*, and *c*, irrespective of their order in the input.
+remaining entries take us from A to B, from B to S, and from S back to A. Thus a
+path from the seed to S consumes equal positive numbers of *a*, *b*, and *c*,
+regardless of their order in the input. The [permutation
+chart](../displacement.qvr.md#permutation-closure) tests whether such a path
+exists.
 
 ```qvr
 deduction Mixed[W = std.semiring.Boolean] : Word -> Word [start=S, depth=16]
@@ -120,10 +120,9 @@ define idiom(words : String[Fin 3]) : Bool !{} =
             return false
 ```
 
-If these assignments are correct, substituting *other* for *Kim* should fail
-because its category differs from the one required in the gap. Moving *Kim* to
-the left edge preserves its category but changes its position, and combining
-*left* with *B* pairs the halves of different entries.
+Substituting *other* for *Kim* changes the category in the gap. Moving *Kim* to
+the left edge preserves its category but puts it outside the gap. Combining
+*left* with *B* pairs halves with different lexical labels.
 
 ```qvr
 test "extraction wraps an argument and infixation wraps the functor" =

@@ -1,21 +1,19 @@
 # Discontinuity by labeled natural deduction
 
-If a verb combines with its object before combining with a modifier, abstracting
-over the object leaves a gap between the verb and the modifier. How could we
-discharge a hypothesis in this position, given that ordinary division
-introduction requires a peripheral hypothesis? [Hepple (1994, pp.
-1236–1238)](https://aclanthology.org/C94-2201/) distinguishes two further
-implications according to the role of the discontinuous expression in the
-application.
+If a verb combines with its object and then with a modifier, abstracting over
+the object leaves a gap between the verb and the modifier. Since ordinary
+division introduction discharges a peripheral hypothesis, this derivation
+requires a different implication. Hepple distinguishes two such implications
+according to whether it is the functor or the argument that contains the gap.
+See [Hepple (1994, pp. 1236–1238)](https://aclanthology.org/C94-2201/).
 
 ## Four implications
 
-In extraction, the functor surrounds its argument, while in infixation, the
-argument surrounds its functor. We reserve the mode `tlg.gap` in `arrow` to
-distinguish these implications from ordinary division. This convention is local
-to the module. In other grammars a named mode on a slash has its usual modal
-interpretation, and in the [displacement calculus](hypersequent.qvr.md) an
-indexed separator marks the position of the gap.
+In extraction, the functor surrounds its argument. In infixation, the argument
+surrounds its functor. The interpretation of the mode `tlg.gap` as one of these
+implications is local to `arrow` and this module. An indexed separator
+represents the corresponding position in the [displacement
+calculus](hypersequent.qvr.md).
 
 ```qvr
 import std.data as D
@@ -102,11 +100,10 @@ export family Reading : Type deriving (Eq, Show)
 
 ## Marker equivalence
 
-The markers `Initial(m)` and `Final(m)` identify complementary parts of m,
-leaving open how many words belong to each part. When these markers become
-adjacent in that order, they can be replaced by m (p. 1237, axiom 4). If several
-resources are discontinuous, the two markers must agree on which resource they
-identify.
+The markers `Initial(m)` and `Final(m)` identify complementary parts of m
+without specifying how many words belong to either part. When the markers become
+adjacent in that order, the calculus identifies their concatenation with m (p.
+1237, axiom 4). This reduction applies only to markers of the same resource.
 
 ```qvr
 # Replacing L(m) R(m) by m can expose a further pair of adjacent markers, as can
@@ -293,11 +290,13 @@ define merge(p : Derivation, x : Reading, y : Reading) : D.Option[Reading] !{} =
 
 ## What a reading establishes
 
-If `infer` returns `Some(Labeled(a, xs))`, the proposed natural deduction
-establishes the type a. Whether we can also read off a word order depends on xs.
-We can do so directly only if every member of xs is a `Token`. The use of lexical
-string terms and the normalization of directional proof terms discussed on p.
-1238 fall outside this implementation.
+A result of the form `Some(Labeled(a, xs))` establishes that the proposed
+deduction has type a. We can read off the word order when xs consists entirely
+of `Token` values. If some occurrences are still split, resolving their order
+requires an account of lexical string terms and of normalization of directional
+proof terms, as discussed on p. 1238. The [medial-gap
+proof](examples/conformance.qvr.md#a-medial-gap) illustrates when abstraction
+gives a label consisting entirely of tokens.
 
 ```qvr
 #! A labeled natural deduction may establish a type while leaving the internal

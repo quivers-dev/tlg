@@ -1,16 +1,18 @@
 # Finding and checking a proof
 
-Removing association from a grammar can invalidate a particular proof of harmonic
-composition. To determine whether the proof survives this change, we pass its
-certificate to `check` under the new calculus. To ask whether *some* proof of the
-same sequent exists under that calculus, we call `prove`.
+Removing association from a grammar can invalidate a proof of harmonic
+composition. To see whether a particular proof survives, pass its certificate to
+`check` under the new [calculus](structure.qvr.md). To ask whether a different
+proof reaches the same goal under that calculus, call `prove`.
 
 ## Certificates
 
-A proof can close at an initial sequent or by the unit axiom. At any other point,
-the inference recorded by `Apply` or `Split` must agree both in the choice of
-rule and in the premises it licenses with a step available at the current
-sequent. A subproof valid at one occurrence may thus fail at another.
+A proof can close at an initial sequent or by the unit axiom. Otherwise, the
+rule and premises recorded in `Apply` or `Split` must agree with a step
+available at the current sequent. This is why a subproof valid at one occurrence
+may fail at another. See the [cut-free inference rules](rules.qvr.md) and the
+[certificate test with a different
+goal](examples/conformance.qvr.md#a-certificate-written-by-hand).
 
 ```qvr
 import std.data as D
@@ -74,19 +76,17 @@ export define check(calc : Calculus, s : Sequent, proof : Proof) : Bool !{} =
 
 ## Search
 
-Suppose the same sequent occurs twice along a branch of a finite proof. The
-subproof rooted at the second occurrence is itself a shorter proof of the sequent
-at the first occurrence, and thus we can abandon a branch on which a sequent
-recurs.
+If the same sequent occurs twice along a branch of a finite proof, the subproof
+at the second occurrence suffices for the first. Proof search can thus abandon a
+branch on which a sequent recurs.
 
-Why keep a separate record of the sequents visited on each branch? In proving an
-additive conjunction, for instance, we may have to use the same subproof to
-establish both conjuncts. A shared record would preclude this second use.
+Additive conjunction, for instance, may require the same subproof for both
+conjuncts. Each branch thus keeps its own record of the sequents visited.
 
-When search succeeds, `Proved` gives us the first certificate found. When it
-fails, we need to distinguish having exhausted the alternatives in the cut-free
-system (`Refuted`) from having exhausted the contraction budget (`Incomplete`).
-An ill-formed goal, an invalid postulate, or a negative budget yields `Invalid`.
+`Proved` returns the first certificate found. `Refuted` reports that the search
+exhausted the alternatives in the cut-free system, while `Incomplete` reports
+exhaustion of the contraction budget. An ill-formed goal, an invalid postulate,
+or a negative budget yields `Invalid`.
 
 ```qvr
 # Prune a repeated sequent only along the branch on which it has occurred, since

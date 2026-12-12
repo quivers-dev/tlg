@@ -1,10 +1,9 @@
 # Structures and calculi
 
-Consider two antecedents consisting of (i) a tree with leaves A and B and (ii) a
-single leaf labeled A · B. In nonassociative Lambek calculus (NL), we ask whether
-a binary tree of hypotheses entails a single category, and thus distinguish the
-two antecedents even when a product rule relates the corresponding sequents
-([Jäger 2002, §2.1, Fig. 1](https://aclanthology.org/W02-2221/)).
+A binary tree with hypotheses A and B is distinct from a single leaf labeled A ·
+B. In nonassociative Lambek calculus (NL), both can serve as antecedents, and a
+product rule relates their entailments to a given category. See [Jäger 2002,
+§2.1, Fig. 1](https://aclanthology.org/W02-2221/).
 
 ## Structural permissions
 
@@ -61,11 +60,13 @@ export define enabled(calc : Calculus, law : Law) : Bool !{} =
 
 ## Presets
 
-Adding association to NL gives us L, in which the bracketing of an antecedent may
-vary while the order of its leaves remains fixed. To allow a particular argument
-to change position, we can enclose it in a unary bracket and add one or both of
-the postulates in `marked_exchange`, depending on which direction of movement the
-grammar licenses.
+Adding association to NL gives L, in which the bracketing of an antecedent may
+vary while its leaf order remains fixed. To permit movement of an argument,
+enclose it in a unary bracket and add the postulate in `marked_exchange` for the
+desired direction, or add both postulates to permit movement in either
+direction. The [one-way movement
+example](examples/conformance.qvr.md#a-local-postulate) illustrates the
+difference.
 
 ```qvr
 #! L allows reassociation of a nonempty antecedent.
@@ -149,9 +150,11 @@ export define sequence(xs : D.List[C.Category]) : Structure !{} =
 
 ## The distinguished occurrence
 
-Two occurrences of the same formula can play different roles in a proof. To
-identify which occurrence a rule affects, a frame records the path from the
-selected subtree to the root, including the sibling encountered at each fork.
+A proof can use two occurrences of the same formula differently. The rules thus
+refer to the occurrence affected by an inference through a frame that records
+the path from the selected subtree to the root, including the sibling at each
+fork. The same frame locates the lexical terms affected by the inference in the
+[semantic interpretation](semantics.qvr.md#from-a-frame-to-a-position).
 
 ```qvr
 #! Filling the hole restores each sibling in its original position and preserves
@@ -182,10 +185,11 @@ export define plug(frame : Frame, x : Structure) : Structure !{} =
 ## Checking a sequent
 
 An underspecified noun may unify with a singular noun, though the two categories
-need not be identical after normalization. This distinction matters for the
-identity axiom, which requires equality of the normalized categories. Both
-categories must also belong to the signature, even when the same formula occurs
-on either side of the turnstile.
+remain distinct after normalization. The identity axiom requires equality of the
+normalized categories, both of which must belong to the signature. Thus a
+sequent with an ill-formed formula on both sides is still invalid. See the
+[identity and agreement
+examples](examples/conformance.qvr.md#features-and-identity).
 
 ```qvr
 # Check membership in the signature before testing for identity, since even a
@@ -279,10 +283,10 @@ define antecedent(calc : Calculus, x : Structure) : D.Option[Structure] !{} =
 
 ## Checking a structural postulate
 
-In a backward step specified by `Postulate(conclusion, premise)`, each variable
-in the conclusion must occur once there and once in the premise, and the converse
-must also hold. All the modes in both patterns must be declared. A backward step
-may remove brackets but cannot increase the number of structural nodes.
+For a backward step specified by `Postulate(conclusion, premise)`, the two
+patterns must contain the same variables, each occurring once per pattern. The
+modes in both patterns must be declared. A backward step can remove brackets and
+must preserve or decrease the total number of structural nodes.
 
 Weakening, contraction, and expansion have separate rules, each of which a
 grammar can license independently of these linear postulates. See

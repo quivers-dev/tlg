@@ -1,10 +1,10 @@
 # Cut-free inference
 
 The same local rules determine which premises the prover considers and which
-inferences the checker accepts. A left rule identifies the occurrence to which it
-applies. In a rule with two premises, we also record their order, since the
-[semantic interpretation](semantics.qvr.md) distinguishes the proof of an
-argument from the proof in which the result takes the place of the application.
+inferences the checker accepts. A left rule identifies the occurrence to which
+it applies. A two-premise rule also records their order, since the [semantic
+interpretation](semantics.qvr.md) assigns different roles to the argument proof
+and to the continuation in which the result replaces the application.
 
 ```qvr
 import std.data as D
@@ -100,12 +100,13 @@ define leaf(calc : Calculus, a : C.Category, frame : Frame, goal : C.Category, t
 
 ## Structural rules
 
-Consider a conclusion containing two identical sisters. Reading the structural
-rules of [Jäger (2002, §4, Fig. 4)](https://aclanthology.org/W02-2221/)
-backwards, expansion allows us to seek a proof containing just one of the
-sisters. Contraction licenses the reverse step, which can increase the depth of
-the search. Weakening lets us remove the selected sister even when the two
-differ.
+In a backward step on two identical sisters, expansion replaces them by one
+occurrence. Contraction licenses the reverse step and can thus increase the
+depth of the search. Weakening discards the sister on the designated side even
+if the two differ. The [tests of weakening, expansion, and
+contraction](examples/conformance.qvr.md#structural-changes-in-resource-count)
+vary these three rules separately. See [Jäger (2002, §4, Fig.
+4)](https://aclanthology.org/W02-2221/).
 
 A link between modes also has a direction. Given a conclusion labeled i,
 `Link(i,j)` allows us to establish it by proving a premise labeled j ([Hepple
@@ -175,10 +176,11 @@ define insert(law : Law, original : Structure, choices : D.List[Structure], fram
 
 ## Where a left rule can apply
 
-A frame fixes the position of the selected subtree relative to its siblings and
-any brackets enclosing it. The box rule, for instance, requires a bracket of the
-appropriate mode immediately outside the hypothesis. Interposing another
-constituent between the hypothesis and the bracket can thus preclude this step.
+A [frame](structure.qvr.md#the-distinguished-occurrence) records the path to a
+selected subtree, including each sibling and bracket encountered along that
+path. The box rule requires the matching bracket immediately outside the
+hypothesis. Interposing another constituent between them can prevent the rule
+from applying.
 
 ```qvr
 # One traversal identifies the positions at which a left rule can apply.
@@ -208,11 +210,11 @@ define focus(calc : Calculus, x : Structure, frame : Frame, goal : C.Category, t
 
 ## Right introduction
 
-To introduce a product at a binary root of the appropriate mode, we divide the
-hypotheses between the two premises where the tree branches. Reassociation can
-change the location of this division. If empty antecedents are licit, we can also
-split a plain product before the first hypothesis or after the last, two
-possibilities that coincide when the tree is empty.
+To introduce a product at a binary root of the appropriate mode, partition the
+hypotheses where the tree branches. Reassociation can make another split
+available. If the calculus permits empty antecedents, a plain product also
+permits a split before the first hypothesis or after the last. These two
+possibilities coincide when the tree is empty.
 
 With the additives we keep the tree fixed. We must prove both conjuncts from that
 tree to introduce a conjunction, whereas either disjunct suffices to introduce a

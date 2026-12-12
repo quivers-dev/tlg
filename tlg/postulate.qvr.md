@@ -1,17 +1,18 @@
 # Instantiating structural postulates
 
-Moving a marked constituent to the left of its sister can change the position of
-several words at once while preserving their order relative to one another. The
-match that determines how to rearrange the subtrees thus also determines the
-permutation of their lexical meanings.
+Moving a marked constituent past its sister preserves the order of the words
+within the moved constituent. The matcher determines how the postulate
+rearranges the subtrees and which lexical meanings move with them. The
+[directional postulate in the worked
+proof](examples/conformance.qvr.md#a-local-postulate) tests both the syntactic
+change and the resulting order of the terms.
 
 ## Matching the conclusion
 
-Once the [structural language](structure.qvr.md) has established that each
-variable occurs exactly once on each side of the postulate, we can match a `Slot`
-against an entire subtree. The `Fork` and `Mark` patterns constrain its shape and
-mode, and the resulting binding pairs the matched structure with the position of
-its first hypothesis.
+The [structural language](structure.qvr.md) requires each variable to occur once
+on each side of the postulate. A `Slot` matches an entire subtree, while `Fork`
+and `Mark` constrain its form and mode. The resulting binding records the
+subtree and the position of its first hypothesis.
 
 ```qvr
 import std.data as D
@@ -44,11 +45,10 @@ define capture(p : Pattern, x : Structure, start : Int) : D.Option[D.List[Bindin
 
 ## Instantiating the premise
 
-Each slot in the premise contributes the subtree it matched in the conclusion,
-along with the interval of positions occupied by that subtree. Concatenating
-these intervals in premise order gives the permutation used by [the semantic
-interpretation](semantics.qvr.md). This allows us to change the form of a
-postulate while leaving the interpretation fixed.
+For each slot in the premise, retrieve the subtree and its interval of positions
+from the match in the conclusion. Concatenating those intervals in the order in
+which the slots occur in the premise gives the permutation used by [the semantic
+interpretation](semantics.qvr.md).
 
 ```qvr
 define lookup(i : Int, env : D.List[Binding]) : D.Option[Structure * D.List[Int]] !{} =

@@ -1,17 +1,16 @@
 # First-order multiplicative intuitionistic linear logic
 
-Suppose a verb selects a noun phrase ending where the verb begins. In first-order
-multiplicative intuitionistic linear logic (MILL1), we can represent the two
-endpoints of the noun phrase as arguments of a predicate, fixing the second and
-universally quantifying over the first. This allows us to ask independently (i)
-whether adjacent constituents agree on the position of their shared boundary and
-(ii) whether the proof uses each lexical occurrence exactly once.
+A verb can select a noun phrase whose right boundary coincides with the verb’s
+left boundary. In first-order multiplicative intuitionistic linear logic
+(MILL1), a predicate for that noun phrase takes the shared boundary as one
+argument and a universally quantified position as the other. The proof must
+respect both the constraints on positions and the requirement to use each
+lexical occurrence once.
 
-For the natural deductions in [Moot (2013, §2, Table
-2)](https://arxiv.org/abs/1305.6238), both conditions can be checked on a
-proposed proof. The [worked proofs](examples/first_order.qvr.md) illustrate how
-the scope of a quantifier bears on the translation of Lambek categories and on
-the analysis of a discontinuous dependency.
+The natural deduction checker verifies both conditions for the rules in [Moot
+(2013, §2, Table 2)](https://arxiv.org/abs/1305.6238). The [worked
+proofs](examples/first_order.qvr.md) work through the scope of witnesses and the
+use of position arguments in a discontinuous dependency.
 
 ## Terms and formulas
 
@@ -53,10 +52,10 @@ export define span(name : String, l : Logic.Term, r : Logic.Term) : Logic.Formul
 
 ## Scope
 
-The value of `parameters` at the root determines which free parameters a
-hypothesis or annotation may mention. For a closed sentence this value is zero.
-As we descend into a proof, an index is in scope just in case it refers to one of
-the parameters available at that point.
+At the root, `parameters` gives the number of free parameters available in
+hypotheses and annotations, which is zero for a closed sentence. As the proof
+introduces binders, an index is in scope if it refers to a parameter available
+at that point.
 
 ```qvr
 define term_ok(t : Logic.Term, depth : Int) : Bool !{} =
@@ -102,13 +101,13 @@ where
 
 ## Linear hypotheses
 
-A term index counts enclosing quantifiers and eigenvariables, whereas a
-hypothesis index counts assumptions, including those already consumed. Consuming
-hypothesis 0 thus leaves the indices of the remaining hypotheses unchanged.
+A term index counts enclosing quantifiers and eigenvariables. A hypothesis index
+counts assumptions, including those already consumed, so using hypothesis 0
+leaves the indices of the remaining hypotheses unchanged.
 
-These two kinds of indices vary independently. In particular, when we introduce a
-new parameter under a quantifier, we retain the depth at which each available
-hypothesis was introduced.
+When a quantifier introduces a parameter, we retain the depth at which each
+available hypothesis was introduced. The checker uses that depth to shift the
+term indices when it reads the hypothesis.
 
 ```qvr
 export family Proof : Type
@@ -157,14 +156,15 @@ define consume(i : Int, env : Context, depth : Int) : Result !{} =
 
 ## Multiplicatives
 
-While checking p in `Abstract(A,p)`, we make A available as hypothesis 0. In
-`Unpack(p,q)` we make the two components of the product proved by p available to
-q as hypotheses 0 and 1, respectively. In both cases each new assumption must be
-discharged.
+In `Abstract(A,p)`, p acquires A as hypothesis 0. In `Unpack(p,q)`, q acquires
+the two components of the product proved by p as hypotheses 0 and 1 in that
+order. Both rules require the subproof to discharge all the hypotheses they
+introduce.
 
-In checking an application or a pair, we pass the hypotheses remaining after the
-first subproof to the second. This determines the order in which we traverse the
-proof, while leaving the order in which the resources can be used unrestricted.
+In checking an application or a pair, we pass the hypotheses unused by the first
+subproof to the second. The hypothesis index still selects an occurrence at any
+unconsumed position in the list, as the [test of tensor
+elimination](examples/first_order.qvr.md#counting-occurrences) illustrates.
 
 ```qvr
 define multiplicative(p : Proof, env : Context, depth : Int) : Result !{} =
@@ -233,11 +233,11 @@ instantiates its bound variable with t. The same substitution figures in
 existential introduction, where `Pack(B,t,p)` establishes ∃x.B only if p
 establishes B with t substituted for x.
 
-Having established an existential by p, we can use its body as a hypothesis in
-the continuation q of `Open(p,q)`, with a fresh parameter standing in for the
-witness. Why must we also check that this parameter disappears from the
-conclusion of q? Otherwise, from ∃x.P(x) alone we could infer P(y) for an
-arbitrary y.
+In `Open(p,q)`, p proves an existential and q takes its body as a hypothesis
+with a fresh parameter standing for the witness. The conclusion of q must be
+independent of this parameter. Otherwise, ∃x.P(x) would entail P(y) for an
+arbitrary y. See the [tests for an escaping
+witness](examples/first_order.qvr.md#existential-elimination).
 
 ```qvr
 define derive(p : Proof, env : Context, depth : Int) : Result !{} =
@@ -296,9 +296,9 @@ define derive(p : Proof, env : Context, depth : Int) : Result !{} =
 
 ## The conclusion of a proof
 
-Given a list of hypotheses indexed from 0, `infer` returns a formula only if the
-proof consumes every hypothesis. With `check` we can further require that this
-formula agree with a specified goal up to renaming of bound variables.
+Given a list of hypotheses indexed from 0, `infer` returns the conclusion of a
+proof that consumes the entire list. With `check` we can require the conclusion
+to agree with a specified goal up to renaming bound variables.
 
 ```qvr
 define context(xs : D.List[Logic.Formula], depth : Int) : D.Option[Context] !{} =
@@ -424,9 +424,10 @@ export define translate(a : C.Category, l : Logic.Term, r : Logic.Term, paramete
         return D.None
 ```
 
-Each proof must specify the instantiation of each quantifier. The checker
-verifies these choices, leaving witness selection, proof search, and the
-construction of proof nets outside its scope.
+The checker verifies the derivation and the witness chosen at each
+instantiation. A grammar author specifies these in the certificate. For
+discontinuity described by indexed separators, see the [checker for displacement
+proofs](hypersequent.qvr.md).
 
 Since implication introduction can discharge the last remaining assumption,
 translating a category into MILL1 need not preserve the Lambek restriction on
