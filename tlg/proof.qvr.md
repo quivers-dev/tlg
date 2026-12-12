@@ -158,7 +158,7 @@ define project(calc : Calculus, s : Sequent, proof : Proof, path : D.List[Int]) 
             let result <- project_children(calc, children, path, 0)
             case result
                 D.Ok(trees) =>
-                    return D.Ok(V.Branch(Justified(s, step), trees))
+                    return D.Ok(V.DerivationBranch(Justified(s, step), trees))
                 D.Err(issue) =>
                     return D.Err(issue)
         Rejected(reason) =>

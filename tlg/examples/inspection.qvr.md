@@ -37,7 +37,7 @@ define division_view(root : Sequent, arg : Sequent, body : Sequent, rule : R.Ste
     let result <- P.inspect(NL, root, proof)
     let valid <- P.check(NL, root, proof)
     case result
-        D.Ok(V.Branch(label, D.Cons(V.Tip(first, V.Unlocated), D.Cons(V.Tip(second, V.Unlocated), D.Nil)))) =>
+        D.Ok(V.DerivationBranch(label, D.Cons(V.Tip(first, V.Unlocated), D.Cons(V.Tip(second, V.Unlocated), D.Nil)))) =>
             let root_ok <- P.ProofNode.eq(label, P.Justified(root, rule))
             let arg_ok <- P.ProofNode.eq(first, P.Justified(arg, R.Identity))
             let body_ok <- P.ProofNode.eq(second, P.Justified(body, R.Identity))
@@ -68,7 +68,7 @@ define unary_view(root : Sequent, premise : Sequent, rule : R.Step, product_rule
     let result <- P.inspect(NL, root, certificate)
     let valid <- P.check(NL, root, certificate)
     case result
-        D.Ok(V.Branch(label, D.Cons(V.Branch(child, D.Cons(_, D.Cons(V.Tip(_, V.Unlocated), D.Nil))), D.Nil))) =>
+        D.Ok(V.DerivationBranch(label, D.Cons(V.DerivationBranch(child, D.Cons(_, D.Cons(V.Tip(_, V.Unlocated), D.Nil))), D.Nil))) =>
             let root_ok <- P.ProofNode.eq(label, P.Justified(root, rule))
             let child_ok <- P.ProofNode.eq(child, P.Justified(premise, product_rule))
             return valid && root_ok && child_ok

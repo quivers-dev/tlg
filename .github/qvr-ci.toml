@@ -6,8 +6,8 @@ index = "did:plc:f5ikyd5ukm7tugfwrqb5mbpq"
 
 [bootstrap.categorial]
 repository = "quivers-dev/categorial"
-commit = "be118b16408196f313d85a2ab7d16822688e3e8d"
+commit = "b1dda01b4da7422719262c4b741e78cd47f63e0b"
 
 [bootstrap.grammar]
 repository = "quivers-dev/grammar"
-commit = "4e8b280ae18e06dbdbea3e3213e9976f8b6fb923"
+commit = "954fc528a9dca77fd27cf163f52fa47363157a01"
