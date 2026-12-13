@@ -44,8 +44,10 @@ protected publication, the current workflow can prepare a plan for that
 original release. From a checked commit on `main` that contains this
 workflow, create and push a helper tag named
 `vMAJOR.MINOR.PATCH-publish-recovery`. Leave the stable tag and its GitHub
-release in place. Then dispatch the check workflow on the helper tag,
-substituting the original interrupted run's ID.
+release in place. If a workflow correction requires a new helper tag, use
+`vMAJOR.MINOR.PATCH-r2-publish-recovery` without moving the first helper.
+Dispatch the check workflow on the helper tag with the original interrupted
+run's ID.
 
 ```sh
 gh workflow run check.yml --ref v1.2.3-publish-recovery -f recover_release_run=12345678

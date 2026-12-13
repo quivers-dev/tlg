@@ -201,16 +201,21 @@ def recovery_release(
     repo = cfg["repository"]
     branch = cfg["branch"]
     helper_ref = environ.get("GITHUB_REF", "")
-    suffix = "-publish-recovery"
-    tag = helper_ref.removeprefix("refs/tags/").removesuffix(suffix)
+    match = re.fullmatch(
+        r"refs/tags/(v[0-9]+\.[0-9]+\.[0-9]+)(?:-r[1-9][0-9]*)?-publish-recovery",
+        helper_ref,
+    )
+    tag = match[1] if match else ""
     if (
         environ.get("GITHUB_EVENT_NAME") != "workflow_dispatch"
         or environ.get("GITHUB_REPOSITORY") != repo
         or not SLUG.fullmatch(repo)
         or not TAG.fullmatch(tag)
-        or helper_ref != f"refs/tags/{tag}{suffix}"
     ):
-        raise ValueError("Recovery requires a vMAJOR.MINOR.PATCH-publish-recovery tag.")
+        raise ValueError(
+            "Recovery requires a vMAJOR.MINOR.PATCH-publish-recovery tag "
+            "with an optional -rN before -publish-recovery."
+        )
     event = json.loads(Path(environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8"))
     run_id = event.get("inputs", {}).get("recover_release_run", "")
     if event.get("repository", {}).get("full_name") != repo or not re.fullmatch(

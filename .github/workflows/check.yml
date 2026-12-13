@@ -97,7 +97,9 @@ jobs:
 
   publish:
     name: Write the registry version and request a short name
-    if: needs.registry.outputs.plan-sha256 != ''
+    if: >-
+      !cancelled() && needs.registry.result == 'success' &&
+      needs.registry.outputs.plan-sha256 != ''
     needs: registry
     permissions:
       actions: read
@@ -126,6 +128,7 @@ jobs:
 
   verify:
     name: Install from the public index as a fresh consumer
+    if: ${{ !cancelled() && needs.publish.result == 'success' }}
     needs: publish
     permissions:
       actions: read

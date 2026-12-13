@@ -197,7 +197,11 @@ def recovery(monkeypatch, tmp_path):
     return SimpleNamespace(**locals())
 
 
-def test_recovery_uses_stable_release_commit_not_helper(recovery):
+@pytest.mark.parametrize("retry", ("", "-r2"))
+def test_recovery_uses_stable_release_commit_not_helper(recovery, retry):
+    helper_ref = f"refs/tags/v1.2.3{retry}-publish-recovery"
+    recovery.env["GITHUB_REF"] = helper_ref
+    recovery.refs[("rev-parse", f"{helper_ref}^{{commit}}")] = recovery.helper
     assert recovery.recover() == (MANIFEST, ("v1.2.3", URL, SHA))
     assert (
         "merge-base",
@@ -216,6 +220,8 @@ def test_recovery_uses_stable_release_commit_not_helper(recovery):
         ("GITHUB_REF", "refs/heads/v1.2.3-publish-recovery"),
         ("GITHUB_REF", "refs/tags/v1.2.3"),
         ("GITHUB_REF", "refs/tags/v1.2.3-publish-recovery-other"),
+        ("GITHUB_REF", "refs/tags/v1.2.3-r0-publish-recovery"),
+        ("GITHUB_REF", "refs/heads/v1.2.3-r2-publish-recovery"),
         ("GITHUB_SHA", SHA),
     ],
 )
