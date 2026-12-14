@@ -1,18 +1,35 @@
 # Lexical tests for discontinuity
 
-Two grammars defined using [the displacement chart](../displacement.qvr.md)
-require equal numbers of *a*, *b*, and *c*, and only one requires three
-contiguous blocks. In a third grammar we keep the two parts of a discontinuous
-expression at the same positions and vary whether it serves as the functor or
-the argument.
+The languages $\{a^n b^n c^n \mid n \geq 1\}$ and MIX, the set of strings with
+equal numbers of *a*, *b*, and *c* in any order, are standard tests of a
+formalism's capacity beyond the
+[context-free](https://en.wikipedia.org/wiki/Context-free_grammar) languages:
+neither is context-free, and the first requires three dependencies to be kept
+in step while the second requires them to be freed from order altogether.
+[Morrill & Valentín (2010, §4)](https://aclanthology.org/W10-4406/) give displacement grammars for both.
+
+We define the two grammars using [the displacement
+chart](../displacement.qvr.md). Both require equal numbers of *a*, *b*, and
+*c*, and only one requires three contiguous blocks. In a third grammar we keep
+the two parts of a discontinuous expression at the same positions and vary
+whether it serves as the functor or the argument.
 
 ## Three equal blocks
 
-A, B, and C each have sort one. The first entry for *b* combines with J on its
-left. Adding *c* and then *a* yields a₁ + 1 + b₁ + c₁ of type A. The second
-entry for *b* lets us insert another *b* at the separator and leaves a separator
-for the next step. The local rule takes A ⊙ I as the goal. See [Morrill and
-Valentín (2010, §4, (7))](https://aclanthology.org/W10-4406/).
+The atoms $A$, $B$, and $C$ each have sort one. The grammar of
+[Morrill & Valentín (2010, §4, (7))](https://aclanthology.org/W10-4406/) assigns
+
+$$
+a : A/C, \qquad b : J \backslash B, \qquad b : J \backslash (A \downarrow B), \qquad c : B \backslash C,
+$$
+
+where $J$ is the discontinuous unit, written `Sep`. The first entry for *b*
+combines with $J$ on its left to give a $B$ with a separator before it. Adding
+*c* and then *a* yields the string $a + 1 + b + c$ of type $A$. The second
+entry for *b* is inserted into an $A$ at its separator and leaves a separator
+of its own for the next step, so each round adds one *a*, one *b*, and one *c*
+in their respective blocks. The local rule takes $A \odot I$ as the goal,
+closing the last separator.
 
 ```qvr
 import tlg.displacement as D
@@ -54,10 +71,16 @@ test "the inner b fills the separator left by the recursive block" =
 
 ## Mix
 
-The grammar of §4 (9) assigns one occurrence of *a* to the initial state A. The
-remaining entries take us from A to B, from B to S, and from S back to A. Thus a
-path from the seed to S consumes equal positive numbers of *a*, *b*, and *c*,
-regardless of their order in the input. The [permutation
+The grammar of [Morrill & Valentín (2010, §4, (9))](https://aclanthology.org/W10-4406/) assigns one
+occurrence of *a* to the initial state $A$. The remaining entries take us from
+$A$ to $B$, from $B$ to $S$, and from $S$ back to $A$:
+
+$$
+A \xrightarrow{\ b\ } B \xrightarrow{\ c\ } S \xrightarrow{\ a\ } A.
+$$
+
+Thus a path from the seed to $S$ consumes equal positive numbers of *a*, *b*,
+and *c*, regardless of their order in the input. The [permutation
 chart](../displacement.qvr.md#permutation-closure) tests whether such a path
 exists.
 
@@ -80,9 +103,9 @@ define mixed[n : Nat](words : String[Fin n]) : Bool !{} =
             return false
 ```
 
-Appendix B gives a derivation of *accbab*. Both *caa* and *accbbb* have a length
-compatible with a complete path, but neither contains the required number of
-occurrences of each letter.
+Appendix B of the same paper gives a derivation of *accbab*. Both *caa* and
+*accbbb* have a length compatible with a complete path, but neither contains
+the required number of occurrences of each letter.
 
 ```qvr
 test "the Mix grammar consumes every occurrence exactly once" =
@@ -95,8 +118,10 @@ test "the Mix grammar consumes every occurrence exactly once" =
 ## Split lexical entries
 
 In *left Kim right* and *A inside B*, one word intervenes between the two parts
-of a discontinuous expression. The pair `left ... right` takes the intervening N
-as its argument, whereas the pair `A ... B` serves as the argument of *inside*.
+of a discontinuous expression. The pair *left ... right* has the extract type
+$S \uparrow N$ and takes the intervening $N$ as its argument, whereas the pair
+*A ... B* has an atomic type and serves as the argument of *inside*, whose type
+is the infix $\mathit{noun} \downarrow S$.
 
 ```qvr
 deduction Idiom[W = std.semiring.Boolean] : Word -> Word [start=S, depth=16]
@@ -132,3 +157,12 @@ test "extraction wraps an argument and infixation wraps the functor" =
     expect not idiom(words=["Kim", "left", "right"])
     expect not idiom(words=["left", "inside", "B"])
 ```
+
+The three grammars exercise the rules of the lexical chart with one open
+separator. The [conformance tests](conformance.qvr.md#sorted-displacement) check
+proofs at sort two, where the index of the separator matters, with the
+[hypersequent checker](../hypersequent.qvr.md).
+
+## References
+
+- Morrill, G., & Valentín, O. (2010). On calculus of displacement. In *Proceedings of the 10th International Workshop on Tree Adjoining Grammar and Related Frameworks (TAG+10)* (pp. 45-52). Linguistic Department, Yale University. <https://aclanthology.org/W10-4406/>

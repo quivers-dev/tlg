@@ -1,17 +1,32 @@
 # Inspecting a proof and its premises
 
-A goal can follow from an antecedent by several proofs, each of which
-specifies how its premises establish the goal. To see which inferences a
-particular proof uses, pass its certificate to `inspect`, which checks the
-certificate and returns a tree whose labels preserve the sequents and rules.
-See [Inspecting a proof](../proof.qvr.md#inspecting-a-proof).
+A goal can follow from an antecedent by several proofs, each of which specifies
+how its premises establish the goal. When two such proofs assign different
+meanings, or when a hand-written proof fails, a Boolean answer from
+[`check`](../proof.qvr.md#certificates) is not enough: we need to see which
+inference stands at which sequent. To see the inferences a particular proof
+uses, pass its certificate to
+[`inspect`](../proof.qvr.md#inspecting-a-proof), which checks the certificate
+and returns a tree whose labels preserve the sequents and rules, or else the
+position and reason of the first rejected inference.
+
+We examine five properties of the result in turn: the order of premises, the
+treatment of a hypothetical argument, the path reported for a rejected
+inference, the canonical form of the sequents, and the alignment of equal
+hypotheses with word positions.
 
 ## The order of premises
 
-To apply A/B to B, prove the argument B, then prove that A satisfies the
-continuation. These proofs occupy children 0 and 1 of the left division
-inference, respectively. Their order in the tree is determined by their roles
-in the proof, while their lexical positions require an alignment with the input.
+To apply $A/B$ to $B$, we prove the argument $B$ and then prove that $A$
+satisfies the continuation:
+
+$$
+\frac{B \vdash B \qquad A \vdash A}{A/B \circ B \vdash A}\ {/}L
+$$
+
+These proofs occupy children 0 and 1 of the left division inference,
+respectively. Their order in the tree is determined by their roles in the
+proof, while their lexical positions require an alignment with the input.
 
 ```qvr
 import std.data as D
@@ -57,10 +72,17 @@ test "inspection keeps the exact left division rule and the premise order" =
 
 ## Introducing a hypothetical argument
 
-In proving (A · B)/B, we can introduce B as a hypothesis and prove the product
-from A and B. The division rule has one child, which in turn has a child
-for each factor. The identity for the hypothetical B belongs to the proof
-even though the lexical antecedent contains just A.
+In proving $(A \bullet B)/B$ from $A$, we introduce $B$ as a hypothesis and
+prove the product from $A$ and $B$:
+
+$$
+\frac{\dfrac{A \vdash A \qquad B \vdash B}{A \circ B \vdash A \bullet B}\ {\bullet}R}{A \vdash (A \bullet B)/B}\ {/}R
+$$
+
+The division rule has one child, which in turn has a child for each factor.
+The identity for the hypothetical $B$ belongs to the proof even though the
+lexical antecedent contains just $A$, which is why a leaf of the tree cannot in
+general be equated with a word.
 
 ```qvr
 define unary_view(root : Sequent, premise : Sequent, rule : R.Step, product_rule : R.Step) : Bool !{} =
@@ -88,10 +110,17 @@ test "a hypothetical argument remains unlocated under division introduction" =
 
 ## Rejected inferences
 
-The product A · (B · C) has a premise proving A and a second premise proving
-B · C. If the latter contains a malformed certificate for B, the reported path
-is [1,0]. To test the order in which errors are reported, we can also make the A
-premise fail. Its path [0] precedes [1,0] in the traversal.
+The product $A \bullet (B \bullet C)$ has a premise proving $A$ and a second
+premise proving $B \bullet C$. If the latter contains a malformed certificate
+for $B$, the reported path is $[1, 0]$: child 1 of the root, then child 0 of
+that node. To test the order in which errors are reported, we can also make the
+$A$ premise fail. Its path $[0]$ precedes $[1, 0]$ in the parent-first,
+left-to-right traversal, and so it is the one reported.
+
+The second test holds the sequent fixed and varies the kind of error. Closing a
+product sequent directly yields `CannotClose`, and supplying the premises of
+the product rule in the wrong order yields `UnlicensedStep`, since the reversed
+instance is not among those available at the root.
 
 ```qvr
 test "inspection locates the first invalid premise in the certificate" =
@@ -124,10 +153,13 @@ test "a valid sequent can reject an incorrect rule or a premature close" =
 
 ## The unit and canonical categories
 
-The unit rule closes a proof of 1 from an empty antecedent when the calculus
-licenses the unit. Under NL, the same sequent is outside the signature.
-For identities, the sequent in the returned tree uses the canonical category.
-The two spellings of the plain forward slash can thus form a single identity.
+The unit rule closes a proof of $\mathbf{1}$ from an empty antecedent when the
+calculus licenses the unit. Under $\mathbf{NL}$, the same sequent is outside
+the signature, and the diagnostic is `IllFormedRoot`. For identities, the
+sequent in the returned tree uses the
+[canonical category](../structure.qvr.md#checking-a-sequent). The two spellings
+of the plain forward slash, `Forward(Plain, a, b)` and `Over(a, b)`, can thus
+form a single identity.
 
 ```qvr
 define closes_as(calc : Calculus, root : Sequent, canonical_root : Sequent, step : R.Step) : Bool !{} =
@@ -153,10 +185,12 @@ test "inspection records the closing rule and the canonical sequent" =
 
 ## Aligning equal hypotheses
 
-In a proof of A · A, the same identity can occur twice, with each occurrence
-proving a different factor. If we know that the two hypotheses correspond to
-two successive words, we can assign them word indices using their positions
-in the proof tree. The proof itself gives both leaves the same sequent and rule.
+In a proof of $A \bullet A$ from two hypotheses $A$, the same identity occurs
+twice, with each occurrence proving a different factor. The proof itself gives
+both leaves the same sequent and rule. If we know independently that the two
+hypotheses correspond to two successive words, we can assign them word indices
+from their addresses in the proof tree, using `map_locations` of
+[`grammar.derivation`](https://github.com/quivers-dev/grammar/blob/main/grammar/derivation.qvr.md).
 
 ```qvr
 define word_location(occurrence : V.Occurrence[P.ProofNode]) : V.Location !{} =
@@ -192,3 +226,9 @@ define align_two() : Bool !{} =
 test "a caller can locate equal hypotheses by proof address" =
     expect align_two()
 ```
+
+The alignment here is supplied by the caller because the sequent calculus does
+not determine it. A [chart grammar](../chart.qvr.md) fixes the correspondence
+between hypotheses and tokens through its lexical rules, and the
+[semantic interpretation](../semantics.qvr.md) relies on the left-to-right order
+of hypotheses for the same purpose.

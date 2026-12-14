@@ -1,17 +1,26 @@
 # Checking a first-order analysis
 
-An analysis can account for the position of a constituent while using one of its
-lexical occurrences twice, or use each occurrence once while allowing a witness
-to escape its scope. We test these conditions independently with the [MILL1
-checker](../first_order.qvr.md) and then apply the translation to ordinary
-Lambek categories and to a discontinuous verb phrase.
+A proposed analysis in first-order linear logic can go wrong in two unrelated
+ways. It can account for the position of every constituent while using one of
+its lexical occurrences twice, or it can use each occurrence once while allowing
+a witness to escape its scope. A checker that confounded the two would be hard
+to trust, since a test that fails for one reason might pass for the other.
+
+We test these conditions independently with the
+[MILL1 checker](../first_order.qvr.md). The first four sections vary linearity
+and the side conditions on the quantifiers over small formulas. We then apply
+the translation of Lambek categories to position formulas, check a proof of a
+discontinuous Dutch verb cluster, and derive a sentence from an ordinary lexical
+assignment.
 
 ## Counting occurrences
 
 Even when the same formula occurs twice, each occurrence constitutes a distinct
-hypothesis. We can reverse the order of the two factors in a tensor, but using
-one hypothesis twice or leaving the other unused invalidates the proof. This
-restriction also applies to the hypotheses introduced when we eliminate a tensor.
+hypothesis. From $a, a$ we can prove $a \otimes a$ using each hypothesis once,
+but using one hypothesis twice or leaving the other unused invalidates the
+proof. We can reverse the order of the two factors in a tensor, since the
+tensor of linear logic is commutative, and the same restriction to one use
+applies to the hypotheses introduced when we eliminate a tensor.
 
 ```qvr
 import std.data as D
@@ -39,7 +48,8 @@ test "tensor introduction and elimination preserve linearity" =
 
 Even if we can establish the desired conclusion independently of a particular
 assumption, implication introduction requires us to discharge one occurrence of
-that assumption.
+that assumption. There is thus no proof of $b \multimap a$ from $a$, though
+there would be in a logic with weakening.
 
 ```qvr
 test "linear implication abstracts one occurrence" =
@@ -57,8 +67,10 @@ test "linear implication abstracts one occurrence" =
 
 To check universal introduction, we compare two proposed conclusions that differ
 in the index of a parameter already free in a hypothesis. Reading that
-hypothesis under the new binder increases the index by one. Substitution under
-an existential must also shift the free index of the substituted term.
+hypothesis under the new binder increases the index by one, so that
+generalizing over $P(y)$ with $y$ free yields $\forall x.\, P(y)$ and not
+$\forall x.\, P(x)$. Substitution under an existential must likewise shift the
+free index of the substituted term.
 
 ```qvr
 test "a quantifier cannot capture an older parameter" =
@@ -83,7 +95,9 @@ from existential elimination to introduce another existential or to apply a
 universally quantified implication. Identifying the witness with a parameter
 from another hypothesis would violate freshness, and allowing it to remain free
 in the conclusion would violate its scope, even if another quantifier
-intervenes.
+intervenes. The last three expectations reject, in turn, a conclusion in which
+the witness is free, one in which it is free under a new universal, and an
+application to an implication about a different parameter.
 
 ```qvr
 test "the eigenvariable is fresh and local to the continuation" =
@@ -103,15 +117,23 @@ test "the eigenvariable is fresh and local to the continuation" =
 
 ## Order of quantification
 
-Consider the two orders of quantification in [Moot (2013, §2.1, Figs.
-1–2)](https://arxiv.org/abs/1305.6238). Given ∃x.∀y.f(x,y), we can choose an
-arbitrary v, open the existential at w, and instantiate the universal at v,
-yielding f(w,v). This same w witnesses ∃w.f(w,v). The index of v thus changes
-from 1 in the continuation to 2 in the body of the new existential.
+Consider the two orders of quantification in
+[Moot (2013, §2.1, Figs. 1–2)](https://doi.org/10.48550/arXiv.1305.6238). The entailment in (1a) is valid and
+its converse (1b) is not.
 
-Instantiating ∀x.∃y.f(x,y) at a particular constant would give us a witness for
-that constant, but we could not then generalize over the constant. This rules out
-the proposed proof. Establishing underivability requires the argument in Fig. 1.
+- (1a) $\exists x.\, \forall y.\, f(x, y) \vdash \forall y.\, \exists x.\, f(x, y)$
+- (1b) $\forall y.\, \exists x.\, f(x, y) \nvdash \exists x.\, \forall y.\, f(x, y)$
+
+For (1a), we choose an arbitrary $v$, open the existential at $w$, and
+instantiate the universal at $v$, yielding $f(w, v)$. This same $w$ witnesses
+$\exists x.\, f(x, v)$. The index of $v$ thus changes from 1 in the continuation
+to 2 in the body of the new existential.
+
+For (1b), instantiating the universal at a particular constant would give us a
+witness for that constant, but we could not then generalize over the constant.
+This rules out the proposed proof. The test shows only that one candidate
+certificate is rejected: establishing that no proof exists requires the
+argument of Moot's Fig. 1.
 
 ```qvr
 test "a uniform witness can be used after universal introduction" =
@@ -130,11 +152,12 @@ test "a uniform witness can be used after universal introduction" =
 
 ## Terms with internal structure
 
-In the hierarchy of §6, applying the successor function increases the level of
-the term used as the predicate’s argument. From ∀x.s(x), we can specialize at
-the successor of a fresh parameter and then generalize over the parameter. For
-existential introduction, we hold the predicate fixed and vary the proposed
-witness.
+In the hierarchy of [Moot (2013, §6)](https://doi.org/10.48550/arXiv.1305.6238), applying the successor
+function increases the level of the term used as the argument of a predicate.
+From $\forall x.\, s(x)$, we can specialize at the successor of a fresh
+parameter and then generalize over the parameter. For existential introduction,
+we hold the predicate fixed and vary the proposed witness, which must match the
+premise structurally.
 
 ```qvr
 test "a complex witness is compared structurally" =
@@ -152,13 +175,20 @@ test "a complex witness is compared structurally" =
 
 ## Translating both slashes and product
 
-The determiner and noun occupy 4–5 and 5–6 in
-[§3.2](https://arxiv.org/abs/1305.6238). Thus the argument of the rightward
-slash must start at 5. A following verb takes the noun phrase as a leftward
-argument ending at 6. The interior boundary of a product spanning 4–6 can be
-existentially bound. We also check that the
-[translation](../first_order.qvr.md#from-a-lambek-category-to-a-formula)
-restricts which modes a slash can use.
+The determiner and noun occupy positions 4–5 and 5–6 in the example of
+[Moot (2013, §3.2)](https://doi.org/10.48550/arXiv.1305.6238). By the
+[translation](../first_order.qvr.md#from-a-lambek-category-to-a-formula), a
+determiner $np/n$ spanning 4–5 becomes
+
+$$
+\|np/n\|^{4,5} = \forall x.\ n(5, x) \multimap np(4, x),
+$$
+
+so the argument of the rightward slash must start at 5. A following verb takes
+the noun phrase as a leftward argument ending at 6. The interior boundary of a
+product spanning 4–6 is existentially bound. We also check that the translation
+rejects a slash in a mode other than the plain one and an endpoint that is out
+of scope.
 
 ```qvr
 test "Lambek connectives constrain the shared endpoints" =
@@ -180,10 +210,15 @@ test "Lambek connectives constrain the shared endpoints" =
     expect translate(a=n, l=x, r=six, parameters=0) == D.None
 ```
 
-In translating (np\s)/np, we introduce the end of the object at the outer binder
-and the start of the subject at the inner one. The index for the end of the
-object must thus increase by one where it occurs in the result of the inner
-implication.
+In translating $(np \backslash s)/np$, we introduce the end of the object at
+the outer binder and the start of the subject at the inner one:
+
+$$
+\|(np \backslash s)/np\|^{1,2} = \forall y.\ np(2, y) \multimap \forall x.\ \bigl(np(x, 1) \multimap s(x, y)\bigr).
+$$
+
+The index for the end of the object must thus increase by one where it occurs
+in the result of the inner implication.
 
 ```qvr
 test "the two arguments of a transitive verb have distinct endpoints" =
@@ -201,11 +236,17 @@ test "the two arguments of a transitive verb have distinct endpoints" =
 
 ## A Dutch verb cluster
 
-In *Jan Henk Cecilia de nijlpaarden zag helpen voeren* (§3.3 and Appendix C), the
-three verbs take four noun phrases as arguments. Each word contributes a separate
+Dutch embedded clauses place the noun phrase arguments of a series of verbs
+before the verbs themselves, with the $k$th noun phrase depending on the $k$th
+verb. In *Jan Henk Cecilia de nijlpaarden zag helpen voeren* ('Jan saw Henk help
+Cecilia feed the hippos'; [Moot, 2013, §3.3 and Appendix C](https://doi.org/10.48550/arXiv.1305.6238)), the
+three verbs take four noun phrases as arguments, and the resulting
+[cross-serial dependencies](https://en.wikipedia.org/wiki/Cross-serial_dependencies)
+are a standard motivation for calculi that go beyond the context-free Lambek
+calculus. Each word contributes a separate
 hypothesis, including the determiner *de* and the noun *nijlpaarden*. Since the
-nominal and verbal parts of an infinitival phrase can be separated, the predicate
-`inf` takes two pairs of endpoints.
+nominal and verbal parts of an infinitival phrase can be separated, the
+predicate `inf` takes two pairs of endpoints.
 
 ```qvr
 define inf(l : M.Logic.Term, r : M.Logic.Term, i : M.Logic.Term, j : M.Logic.Term) : M.Logic.Formula !{} =
@@ -252,9 +293,11 @@ define words() : D.List[M.Logic.Formula] !{} =
     return D.Cons(jan, D.Cons(henk, D.Cons(cecilia, D.Cons(de, D.Cons(hippos, verbs)))))
 ```
 
-Combining *voeren* with *de nijlpaarden* yields `inf(4,6,8,9)`. Combining this
-result with *helpen* and *Cecilia* yields `inf(3,6,7,9)`. The highest verb,
-*zag*, takes that expression together with *Jan* and *Henk*.
+Combining *voeren* with *de nijlpaarden* yields $\mathit{inf}(4, 6, 8, 9)$: an
+infinitive whose nominal part spans 4–6 and whose verbal part spans 8–9.
+Combining this result with *helpen* and *Cecilia* yields
+$\mathit{inf}(3, 6, 7, 9)$. The highest verb, *zag*, takes that expression
+together with *Jan* and *Henk*.
 
 Changing the end of the first segment in the instantiation for *helpen* from 6
 to 5 leaves the eight lexical occurrences intact. The proof fails because the
@@ -291,8 +334,8 @@ test "a discontinuous infinitive must match all four positions" =
 
 ## From a lexical assignment to a sentence
 
-In *Kim admires Sandy*, the verb occupies [1,2), so we can instantiate the two
-universals at the end of the object (3) and the start of the subject (0),
+In *Kim admires Sandy*, the verb occupies $[1, 2)$, so we can instantiate the
+two universals at the end of the object (3) and the start of the subject (0),
 respectively. Swapping the hypotheses for *Kim* and *Sandy* preserves their
 unindexed categories but violates the positional requirements of the verb.
 
@@ -309,9 +352,9 @@ test "the position translation distinguishes two occurrences of np" =
     expect not check_sentence(xs=D.Cons(v, D.Cons(np, D.Cons(np, D.Nil))), p=Apply(subject, Hyp(0)), goal=s)
 ```
 
-Discharging the sole hypothetical A yields a closed proof of A/A from an empty
-lexical assignment. This possibility distinguishes the position translation from
-L with its [restriction to nonempty
+Discharging the sole hypothetical $A$ yields a closed proof of $A/A$ from an
+empty lexical assignment. This possibility distinguishes the position
+translation from $\mathbf{L}$ with its [restriction to nonempty
 antecedents](../structure.qvr.md#an-empty-proof-obligation).
 
 ```qvr
@@ -321,3 +364,12 @@ test "MILL1 admits the empty proof context" =
     let id = Generalize(Abstract(body, Hyp(0)))
     expect check_sentence(xs=D.Nil, p=id, goal=C.Over(a, a))
 ```
+
+The checks in this file accept or reject given certificates, and so they bound
+what the checker admits without deciding derivability. The
+[conformance tests](conformance.qvr.md) pair each rejected sequent of the
+Lambek calculi with an exhaustive [search](../proof.qvr.md#search) instead.
+
+## References
+
+- Moot, R. (2013). Extended Lambek calculi and first-order linear logic. *arXiv*. [doi:10.48550/arXiv.1305.6238](https://doi.org/10.48550/arXiv.1305.6238)

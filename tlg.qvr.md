@@ -104,8 +104,8 @@ which rebracketings and reorderings a lexical item licenses, and the
 [displacement](tlg/hypersequent.qvr.md) and
 [first-order](tlg/first_order.qvr.md) calculi reach dependencies, such as the
 cross-serial pattern of the [Dutch verb
-cluster](tlg/examples/first_order.qvr.md#a-dutch-verb-cluster), that no
-context-free grammar generates.
+cluster](tlg/examples/first_order.qvr.md#a-dutch-verb-cluster), that are
+standardly taken to lie beyond the context-free languages.
 
 ## Weighted fragments of type-logical grammar
 

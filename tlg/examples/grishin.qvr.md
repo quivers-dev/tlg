@@ -1,17 +1,22 @@
 # Testing Lambek–Grishin interaction
 
-The residuated connectives suffice to derive *someone loves everyone* with the
-lexical assignments below. To test the [Lambek–Grishin interaction
-rules](../grishin.qvr.md#interaction), we use sequents containing a coproduct as
-well as a product.
+A test of a rule should fail when the rule is removed. For the
+[interaction rules](../grishin.qvr.md#interaction) of the Lambek–Grishin
+calculus this takes some care, since a sentence built from the residuated
+connectives alone is derivable with or without them. The residuated connectives
+suffice, for instance, to derive *someone loves everyone* with the lexical
+assignments below. To test interaction, we thus use sequents containing a
+coproduct as well as a product, and we compare two grammars that share a
+lexicon and differ only in whether they include the four rules.
 
 ## Two quantified arguments
 
 The lexical assignments give both *someone* and *everyone* the product of a
-determiner and a noun. The category of *loves* predicts an object on its right
-and a subject on its left, so that *someone loves everyone* is derivable. The
-relative scope of its quantifiers depends on how the derivation is interpreted.
-See [Kokke (2017, §5)](https://arxiv.org/abs/1709.00728).
+determiner and a noun, $(np/n) \otimes n$. The category of *loves*,
+$(np \backslash s)/np$, seeks an object on its right and a subject on its left,
+so that *someone loves everyone* is derivable and *someone everyone loves* is
+not. The relative scope of the two quantifiers depends on how the derivation is
+interpreted ([Kokke, 2017, §5](https://doi.org/10.48550/arXiv.1709.00728)), which the chart does not address.
 
 ```qvr
 import tlg.grishin as G
@@ -42,9 +47,10 @@ test "two quantified arguments combine with the transitive verb" =
 
 ## Asking about two formulas
 
-To test an entailment directly, the extension to `G.Coresiduation` assigns the
-first input token the antecedent and the second the succedent. The span can
-complete only if this antecedent entails that succedent.
+To test an entailment $A \vdash B$ directly, the extension of
+[`Coresiduation`](../grishin.qvr.md#coresiduation) below assigns the first
+input token the antecedent and the second the succedent. The span can complete
+only if this antecedent entails that succedent.
 
 ```qvr
 deduction signature Query
@@ -57,11 +63,21 @@ deduction signature Query
 
 ## A common premise
 
-Let A be P, B be Q, C be `MinusRight(Times(P,Q),R)`, and D be R. By
-coresiduation, proving `Times(A,B) ⇒ Plus(C,D)` reduces to proving `C ⇒ C`.
-Pairing `left1`, `left2`, `right1`, and `right2` with `a`, `b`, `c`, and `d`,
-respectively, gives us the conclusions of the four interaction rules applied to
-this common premise.
+Let $A = P$, $B = Q$, $C = (P \otimes Q) \oslash R$, and $D = R$. By
+coresiduation, proving $A \otimes B \vdash C \oplus D$ reduces to proving
+$C \vdash C$:
+
+$$
+P \otimes Q \vdash ((P \otimes Q) \oslash R) \oplus R
+\quad\iff\quad
+(P \otimes Q) \oslash R \vdash (P \otimes Q) \oslash R.
+$$
+
+The premise shared by the four interaction rules is thus derivable in both
+grammars. Pairing `left1`, `left2`, `right1`, and `right2` with `a`, `b`, `c`,
+and `d`, respectively, gives us the conclusions of the four rules applied to
+this premise: $C\, ⦸\, A \vdash D/B$, $C\, ⦸\, B \vdash A \backslash D$,
+$B \oslash D \vdash A \backslash C$, and $A \oslash D \vdash C/B$.
 
 ```qvr
 lexicon Sequents for Query
@@ -84,9 +100,10 @@ lexicon Sequents for Query
 
 ## Holding the lexicon fixed
 
-Both grammars use the same lexical assignments. `Full` adds all four interaction
-rules to the coresiduated grammar. Each deduction generates its own goal type,
-so a different function extracts each answer.
+Both grammars use the same lexical assignments. `Independent` has the two
+families of connectives without interaction, and `Full` adds all four
+interaction rules. Each deduction generates its own goal type, so a different
+function extracts each answer.
 
 ```qvr
 deduction Independent[W = std.semiring.Boolean] : Word -> Word [start=S, depth=18]
@@ -118,8 +135,10 @@ define full(x : String, y : String) : Bool !{} =
 
 In changing from a right to a left difference, we also change which side of the
 coproduct contains the subtrahend. Reversing the coproduct alone should thus
-fail. We can also ask whether adding interaction in `Full` licenses free exchange
-of the factors of a product.
+fail, and it does: $P \otimes Q \vdash R \oplus ((P \otimes Q) \oslash R)$ is
+not derivable. We can also ask whether adding interaction in `Full` licenses
+free exchange of the factors of a product. It does not, since
+$P \otimes Q \vdash Q \otimes P$ remains underivable.
 
 ```qvr
 test "coapplication has a direction even without interaction" =
@@ -132,8 +151,9 @@ test "coapplication has a direction even without interaction" =
 ## Four contrasts
 
 A pair that yields a proof in both `Full` and `Independent` would test only
-inferences available without interaction. These cases succeed with interaction
-and fail when we remove the interaction rules.
+inferences available without interaction. Each of the four cases below succeeds
+with interaction and fails when we remove the interaction rules, and so each
+of the four conclusions depends on interaction.
 
 ```qvr
 test "all four Grishin distributives have the same product to coproduct premise" =
@@ -146,3 +166,12 @@ test "all four Grishin distributives have the same product to coproduct premise"
     expect not independent("right1", "c")
     expect not independent("right2", "d")
 ```
+
+The four contrasts establish that each interaction rule is present and that it
+is needed. They do not bear on the scope readings that motivate the calculus,
+which depend on an interpretation of proofs that the
+[chart](../grishin.qvr.md#lexical-hypotheses) does not compute.
+
+## References
+
+- Kokke, W. (2017). Formalising type-logical grammars in Agda. *arXiv*. [doi:10.48550/arXiv.1709.00728](https://doi.org/10.48550/arXiv.1709.00728)
