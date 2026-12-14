@@ -5,7 +5,7 @@ quivers = ">=0.87"
 modules = [
     "tlg", "tlg.chart", "tlg.multimodal", "tlg.structure", "tlg.postulate",
     "tlg.rules", "tlg.proof", "tlg.semantics", "tlg.discontinuity", "tlg.displacement",
-    "tlg.hypersequent", "tlg.grishin", "tlg.first_order",
+    "tlg.hypersequent", "tlg.grishin", "tlg.first_order", "tlg.count",
 ]
 
 [dependencies]
