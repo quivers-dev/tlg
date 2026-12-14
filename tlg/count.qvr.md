@@ -101,7 +101,8 @@ The count of an [antecedent](structure.qvr.md#antecedents) is the sum of the
 counts of its hypotheses, whatever the bracketing, the modes of the forks, or
 the unary brackets around them, and the empty antecedent has count zero.
 
-The count has no clause for an additive connective, and none can be added. From
+The count has no clause for an additive connective, and no single integer can
+serve as one. From
 $A$ alone we can derive $A \vee B$, and from $A \wedge B$ we can derive $A$, so
 any value assigned to $\sharp_p(A \vee B)$ or $\sharp_p(A \wedge B)$ would have to equal
 both $\sharp_p(A)$ and $\sharp_p(B)$. `count` thus returns `None` on a category
@@ -163,8 +164,8 @@ logical rules hold trivially. Take the
 [free abelian group](https://en.wikipedia.org/wiki/Free_abelian_group)
 $\mathbb{Z}^{P}$ on the set $P$ of atoms, ordered by equality. Addition is
 then a product whose two residuals are both subtraction, since
-$a + b = c$ iff $a = c - b$ iff $b = c - a$, and so the group is a partially ordered monoid with
-[residuals](https://ncatlab.org/nlab/show/residual), though a degenerate one,
+$a + b = c$ iff $a = c - b$ iff $b = c - a$, and so the group is a partially
+ordered monoid with [residuals](https://ncatlab.org/nlab/show/residual), though a degenerate one,
 in which the product is associative and commutative and has the unit $0$. The
 map $A \mapsto (\sharp_p(A) : p \in P)$ interprets each multiplicative connective
 by the corresponding operation, and the unary modalities by the identity.
