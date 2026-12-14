@@ -85,14 +85,14 @@ export define occurrences(p : C.Category, a : C.Category) : Int * Int !{} =
 ## The count
 
 The *count* of $p$ in a formula without additives is the difference between its
-positive and negative occurrences, $\#_p(A) = \pi_p^{+}(A) - \pi_p^{-}(A)$.
+positive and negative occurrences, $\sharp_p(A) = \pi_p^{+}(A) - \pi_p^{-}(A)$.
 Equivalently, it is defined by the clauses in (1).
 
 $$
 \begin{aligned}
-\#_p(p) &= 1, & \#_p(q) &= 0 \quad (q \neq p), & \#_p(\mathbf{1}) &= 0, \\
-\#_p(A/B) &= \#_p(A) - \#_p(B), & \#_p(B \backslash A) &= \#_p(A) - \#_p(B), & \#_p(A \bullet B) &= \#_p(A) + \#_p(B), \\
-\#_p(\Diamond A) &= \#_p(A), & \#_p(\Box^{\downarrow} A) &= \#_p(A). &&
+\sharp_p(p) &= 1, & \sharp_p(q) &= 0 \quad (q \neq p), & \sharp_p(\mathbf{1}) &= 0, \cr
+\sharp_p(A/B) &= \sharp_p(A) - \sharp_p(B), & \sharp_p(B \backslash A) &= \sharp_p(A) - \sharp_p(B), & \sharp_p(A \bullet B) &= \sharp_p(A) + \sharp_p(B), \cr
+\sharp_p(\Diamond A) &= \sharp_p(A), & \sharp_p(\Box^{\downarrow} A) &= \sharp_p(A). &&
 \end{aligned}
 \tag{1}
 $$
@@ -103,8 +103,8 @@ the unary brackets around them, and the empty antecedent has count zero.
 
 The count has no clause for an additive connective, and none can be added. From
 $A$ alone we can derive $A \vee B$, and from $A \wedge B$ we can derive $A$, so
-any value assigned to $\#_p(A \vee B)$ or $\#_p(A \wedge B)$ would have to equal
-both $\#_p(A)$ and $\#_p(B)$. `count` thus returns `None` on a category
+any value assigned to $\sharp_p(A \vee B)$ or $\sharp_p(A \wedge B)$ would have to equal
+both $\sharp_p(A)$ and $\sharp_p(B)$. `count` thus returns `None` on a category
 with an additive subformula, which `additive` locates. [Valentín, Serret, &
 Morrill (2013)](https://doi.org/10.1007/978-3-642-39998-5_17) recover an
 invariant for additives by tracking a lower and an upper bound in place of a
@@ -152,7 +152,7 @@ export define count(p : C.Category, a : C.Category) : D.Option[Int] !{} =
 
 ## Count invariance
 
-A sequent $\Gamma \vdash A$ is *balanced* if $\#_p(\Gamma) = \#_p(A)$ for every
+A sequent $\Gamma \vdash A$ is *balanced* if $\sharp_p(\Gamma) = \sharp_p(A)$ for every
 atom $p$. Count invariance is the claim in (2).
 
 > (2) If $\Gamma \vdash A$ is derivable and no additive connective occurs in
@@ -166,18 +166,18 @@ then a product whose two residuals are both subtraction, since
 $a + b = c$ iff $a = c - b$ iff $b = c - a$, and so the group is a partially ordered monoid with
 [residuals](https://ncatlab.org/nlab/show/residual), though a degenerate one,
 in which the product is associative and commutative and has the unit $0$. The
-map $A \mapsto (\#_p(A))_{p \in P}$ interprets each multiplicative connective
+map $A \mapsto (\sharp_p(A) : p \in P)$ interprets each multiplicative connective
 by the corresponding operation, and the unary modalities by the identity.
 
 The proof of (2) is an induction on a cut-free derivation built from the
 [rules of the package](rules.qvr.md). For the left rule for the rightward
-division, the premises give $\#_p(\Gamma) = \#_p(B)$ and
-$\#_p(\Delta[A]) = \#_p(C)$, and the conclusion follows by (1):
+division, the premises give $\sharp_p(\Gamma) = \sharp_p(B)$ and
+$\sharp_p(\Delta[A]) = \sharp_p(C)$, and the conclusion follows by (1):
 
 $$
 \frac{\Gamma \vdash B \qquad \Delta[A] \vdash C}{\Delta[A/B,\ \Gamma] \vdash C}\ {/}L
 \qquad
-\#_p(\Delta[A/B, \Gamma]) = \#_p(\Delta[A]) - \#_p(B) + \#_p(\Gamma) = \#_p(C).
+\sharp_p(\Delta[A/B, \Gamma]) = \sharp_p(\Delta[A]) - \sharp_p(B) + \sharp_p(\Gamma) = \sharp_p(C).
 $$
 
 The other logical rules are equally direct. Among the structural laws,
@@ -189,7 +189,7 @@ multiset of hypotheses, and so each preserves the count.
 Three laws do change that multiset. Read from conclusion to premise, `Weaken`
 discards a hypothesis, `Contract` duplicates a subtree, and `Expand` merges two
 equal sisters. Under any of them (2) fails: $a, b \vdash a$ is derivable with
-weakening though $\#_b$ differs. We refer to these three as *resource laws*,
+weakening though $\sharp_b$ differs. We refer to these three as *resource laws*,
 as descriptive shorthand for the laws of the package that alter the number of
 copies of a hypothesis.
 
@@ -312,7 +312,7 @@ define additive_in(x : Structure) : D.Option[C.Category] !{} =
 When (2) applies, the atoms of the sequent are collected in left-to-right order,
 antecedent first, and the count of each is compared across the turnstile.
 `Unbalanced(p, i, j)` reports the first atom $p$ for which
-$i = \#_p(\Gamma)$ and $j = \#_p(A)$ differ. A positive difference $i - j$
+$i = \sharp_p(\Gamma)$ and $j = \sharp_p(A)$ differ. A positive difference $i - j$
 indicates a surplus of $p$ in the antecedent, as when a noun phrase has no
 functor to consume it, and a negative difference indicates an argument position
 left unfilled.

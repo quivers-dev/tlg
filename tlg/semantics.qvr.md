@@ -26,9 +26,9 @@ hypotheses are labeled by variables and whose goal is labeled by a term over
 them. The rules for the divisions are abstraction and application:
 
 $$
-\frac{\Gamma \circ x : B \vdash t : A}{\Gamma \vdash \lambda x.\, t : A/B}
+\frac{\Gamma \circ x : B \vdash t : A}{\Gamma \vdash \lambda x.\thinspace t : A/B}
 \qquad
-\frac{\Gamma \vdash u : B \qquad \Delta[z : A] \vdash t : C}{\Delta[f : A/B \circ \Gamma] \vdash t[z := f\, u] : C}
+\frac{\Gamma \vdash u : B \qquad \Delta[z : A] \vdash t : C}{\Delta[f : A/B \circ \Gamma] \vdash t[z := f\thinspace u] : C}
 $$
 
 and likewise for $\backslash$, since direction constrains the antecedent and
@@ -52,12 +52,12 @@ Additive disjunction is interpreted by its
 value of type $A \vee B$ is a function of two case continuations:
 
 $$
-\frac{\Gamma \vdash t : A_i}{\Gamma \vdash \lambda k_1. \lambda k_2.\, k_i\, t : A_1 \vee A_2}
+\frac{\Gamma \vdash t : A_i}{\Gamma \vdash \lambda k_1. \lambda k_2.\thinspace k_i\thinspace t : A_1 \vee A_2}
 \qquad
-\frac{\Delta[x : A] \vdash t_1 : C \qquad \Delta[x : B] \vdash t_2 : C}{\Delta[z : A \vee B] \vdash z\, (\lambda x.\, t_1)\, (\lambda x.\, t_2) : C}
+\frac{\Delta[x : A] \vdash t_1 : C \qquad \Delta[x : B] \vdash t_2 : C}{\Delta[z : A \vee B] \vdash z\thinspace (\lambda x.\thinspace t_1)\thinspace (\lambda x.\thinspace t_2) : C}
 $$
 
-The unit axiom is assigned the identity function $\lambda x.\, x$, the left
+The unit axiom is assigned the identity function $\lambda x.\thinspace x$, the left
 rule for the unit discards the term of the unit hypothesis, and the modal rules
 leave every term unchanged.
 

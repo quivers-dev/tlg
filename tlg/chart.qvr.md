@@ -244,9 +244,9 @@ export deduction signature LP
 ## Mode-specific operations
 
 In a multimodal calculus ([Moortgat, 1996](https://doi.org/10.1007/BF00159344)), each mode $m$ has
-its own product $\bullet_m$ and divisions $/_m$ and $\backslash_m$, residuated
+its own product $\bullet_m$ and divisions $\slash_m$ and $\backslash_m$, residuated
 with respect to a structural connective of that mode. A functor of category
-`ModeFwd(m, A, B)`, that is $A /_m B$, can take an argument of category $B$ only
+`ModeFwd(m, A, B)`, that is $A \slash_m B$, can take an argument of category $B$ only
 at a fork labeled $m$. The grammar specifies the atom for the mode and the
 conditions under which a fork can bear that label. The
 [mobile mode](examples/lexicons.qvr.md#an-extension-owned-by-the-grammar)
@@ -272,9 +272,9 @@ export deduction signature Modes
 
 ## Unary adjoints
 
-The unary connectives $\Diamond_m$ and $\Box^{\downarrow}_m$ form an
+The unary connectives $\Diamond_m$ and $\Box_m^{\downarrow}$ form an
 [adjoint pair](https://ncatlab.org/nlab/show/adjunction),
-$\Diamond_m A \vdash B$ iff $A \vdash \Box^{\downarrow}_m B$, and $\Diamond_m$
+$\Diamond_m A \vdash B$ iff $A \vdash \Box_m^{\downarrow} B$, and $\Diamond_m$
 is the logical counterpart of a structural bracket $\langle\ \rangle^m$
 ([Moortgat, 1996](https://doi.org/10.1007/BF00159344); [Jäger, 2002, Fig. 2](https://aclanthology.org/W02-2221/)):
 
@@ -283,9 +283,9 @@ $$
 \qquad
 \frac{\Gamma \vdash A}{\langle \Gamma \rangle^m \vdash \Diamond_m A}\ {\Diamond}R
 \qquad
-\frac{\Delta[A] \vdash C}{\Delta[\langle \Box^{\downarrow}_m A \rangle^m] \vdash C}\ {\Box^{\downarrow}}L
+\frac{\Delta[A] \vdash C}{\Delta[\langle \Box_m^{\downarrow} A \rangle^m] \vdash C}\ {\Box^{\downarrow}}L
 \qquad
-\frac{\langle \Gamma \rangle^m \vdash A}{\Gamma \vdash \Box^{\downarrow}_m A}\ {\Box^{\downarrow}}R
+\frac{\langle \Gamma \rangle^m \vdash A}{\Gamma \vdash \Box_m^{\downarrow} A}\ {\Box^{\downarrow}}R
 $$
 
 A left rule can change the hypothesis within a bracket while preserving the

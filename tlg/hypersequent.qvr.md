@@ -262,12 +262,12 @@ $$
 $$
 
 $$
-\frac{\Gamma \circ \vec{B} \Rightarrow A}{\Gamma \Rightarrow A \mathbin{/\!\!/} B}\ R
+\frac{\Gamma \circ \vec{B} \Rightarrow A}{\Gamma \Rightarrow A \mathbin{/\negthinspace \negthinspace /} B}\ R
 \qquad
-\frac{\Gamma \Rightarrow B \qquad \Delta\langle\vec{A}\rangle \Rightarrow C}{\Delta\langle\overrightarrow{A \mathbin{/\!\!/} B} \circ \Gamma\rangle \Rightarrow C}\ L
+\frac{\Gamma \Rightarrow B \qquad \Delta\langle\vec{A}\rangle \Rightarrow C}{\Delta\langle\overrightarrow{A \mathbin{/\negthinspace \negthinspace /} B} \circ \Gamma\rangle \Rightarrow C}\ L
 $$
 
-Here $A \mathbin{/\!\!/} B$ stands for the right residual of the operation,
+Here $A \mathbin{/\negthinspace \negthinspace /} B$ stands for the right residual of the operation,
 $A / B$ or $A \uparrow_k B$. The left residuals $B \backslash A$ and
 $B \downarrow_k A$ have the mirror-image rules, with the argument on the other
 side of the operation. The unit left rules replace $\Lambda$ by $\vec{I}$, or

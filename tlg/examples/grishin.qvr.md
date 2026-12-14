@@ -76,7 +76,7 @@ $$
 The premise shared by the four interaction rules is thus derivable in both
 grammars. Pairing `left1`, `left2`, `right1`, and `right2` with `a`, `b`, `c`,
 and `d`, respectively, gives us the conclusions of the four rules applied to
-this premise: $C\, ⦸\, A \vdash D/B$, $C\, ⦸\, B \vdash A \backslash D$,
+this premise: $C\thinspace ⦸\thinspace A \vdash D/B$, $C\thinspace ⦸\thinspace B \vdash A \backslash D$,
 $B \oslash D \vdash A \backslash C$, and $A \oslash D \vdash C/B$.
 
 ```qvr

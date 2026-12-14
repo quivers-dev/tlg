@@ -197,7 +197,7 @@ From the adjunction between $\Diamond$ and $\Box^{\downarrow}$ we obtain the
 counit and the unit,
 
 $$
-\Diamond_m \Box^{\downarrow}_m A \vdash A \qquad\text{and}\qquad A \vdash \Box^{\downarrow}_m \Diamond_m A.
+\Diamond_m \Box_m^{\downarrow} A \vdash A \qquad\text{and}\qquad A \vdash \Box_m^{\downarrow} \Diamond_m A.
 $$
 
 Deriving either converse or using different modes for the two modalities would
@@ -225,7 +225,7 @@ test "brackets protect boundaries and distinguish diamond from its right adjoint
 Given a single link between two modes, [Hepple (1995, §5, rule
 4)](https://doi.org/10.3115/976973.976992) predicts opposite directions of entailment for the indexed
 product and a division of those modes: with `Link(j, i)` we have
-$a \bullet_j b \vdash a \bullet_i b$ and $a /_i b \vdash a /_j b$, and neither
+$a \bullet_j b \vdash a \bullet_i b$ and $a \slash_i b \vdash a \slash_j b$, and neither
 converse. We can further test the locality of a structural permission by asking
 whether exchange in one mode licenses exchange in the other.
 
@@ -372,7 +372,7 @@ A lexical assignment consisting of one free variable at index zero gives the
 [interpretation of lifting](../semantics.qvr.md#logical-steps) a variable that
 must remain free under abstraction. The new binder thus shifts this variable to
 index one, and the reading of $a \vdash b/(a \backslash b)$ is
-$\lambda k.\, k\, x$. The interpreter also checks that the lexical assignment
+$\lambda k.\thinspace k\thinspace x$. The interpreter also checks that the lexical assignment
 includes a term for the sole hypothesis.
 
 ```qvr
@@ -397,7 +397,7 @@ test "division introduction shifts free variables before abstraction" =
 
 The variable we abstract over in a proof of composition serves as the argument
 of $g$, whose result in turn serves as the argument of $f$, giving
-$\lambda x.\, f\, (g\, x)$. We can check both dependencies by comparing the
+$\lambda x.\thinspace f\thinspace (g\thinspace x)$. We can check both dependencies by comparing the
 entire term, including the position of the binder.
 
 ```qvr

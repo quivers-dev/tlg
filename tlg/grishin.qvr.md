@@ -64,10 +64,10 @@ export deduction signature Residuation
 The coproduct and its differences satisfy the dual laws,
 
 $$
-C \vdash B \oplus A \quad\iff\quad B\, ⦸\, C \vdash A \quad\iff\quad C \oslash A \vdash B,
+C \vdash B \oplus A \quad\iff\quad B\thinspace ⦸\thinspace C \vdash A \quad\iff\quad C \oslash A \vdash B,
 $$
 
-where `Plus(B, A)` is $B \oplus A$, `MinusLeft(C, B)` is $B\, ⦸\, C$, and
+where `Plus(B, A)` is $B \oplus A$, `MinusLeft(C, B)` is $B\thinspace ⦸\thinspace C$, and
 `MinusRight(C, A)` is $C \oslash A$. In both difference constructors the
 minuend $C$ thus occurs first. The coproduct preserves the order in both
 arguments, and a difference preserves it in the minuend and reverses it in the
@@ -76,7 +76,7 @@ subtrahend:
 $$
 \frac{A \vdash B \qquad C \vdash D}{A \oplus C \vdash B \oplus D}
 \qquad
-\frac{A \vdash B \qquad C \vdash D}{D\, ⦸\, A \vdash C\, ⦸\, B}
+\frac{A \vdash B \qquad C \vdash D}{D\thinspace ⦸\thinspace A \vdash C\thinspace ⦸\thinspace B}
 \qquad
 \frac{A \vdash B \qquad C \vdash D}{A \oslash D \vdash B \oslash C}
 $$
@@ -105,9 +105,9 @@ summand of the coproduct across the turnstile, leaving a difference on the left
 and a division on the right:
 
 $$
-\frac{A \otimes B \vdash C \oplus D}{C\, ⦸\, A \vdash D / B}
+\frac{A \otimes B \vdash C \oplus D}{C\thinspace ⦸\thinspace A \vdash D / B}
 \qquad
-\frac{A \otimes B \vdash C \oplus D}{C\, ⦸\, B \vdash A \backslash D}
+\frac{A \otimes B \vdash C \oplus D}{C\thinspace ⦸\thinspace B \vdash A \backslash D}
 \qquad
 \frac{A \otimes B \vdash C \oplus D}{B \oslash D \vdash A \backslash C}
 \qquad

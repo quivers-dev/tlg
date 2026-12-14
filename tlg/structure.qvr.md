@@ -24,7 +24,7 @@ divisions, each unary mode has its own pair of modalities, and the plain mode is
 written without an index:
 
 $$
-A, B ::= p \mid A /_m B \mid B \backslash_m A \mid A \bullet_m B \mid \Diamond_m A \mid \Box^{\downarrow}_m A \mid \mathbf{1} \mid A \wedge B \mid A \vee B.
+A, B ::= p \mid A \slash_m B \mid B \backslash_m A \mid A \bullet_m B \mid \Diamond_m A \mid \Box_m^{\downarrow} A \mid \mathbf{1} \mid A \wedge B \mid A \vee B.
 $$
 
 A calculus is $\mathbf{NL}$, which admits only the plain binary mode, or a
@@ -110,9 +110,9 @@ or add only one of them to permit movement in one direction. The [one-way
 movement example](examples/conformance.qvr.md#a-local-postulate) illustrates the
 difference. A lexical item can thus be made
 mobile by assigning it a category of the form
-$\Diamond_k \Box^{\downarrow}_k A$: the left rule for $\Diamond_k$ introduces
+$\Diamond_k \Box_k^{\downarrow} A$: the left rule for $\Diamond_k$ introduces
 the bracket, the postulate moves the bracketed constituent, and the left rule
-for $\Box^{\downarrow}_k$ removes the bracket at the landing site.
+for $\Box_k^{\downarrow}$ removes the bracket at the landing site.
 
 ```qvr
 #! L allows reassociation of a nonempty antecedent.

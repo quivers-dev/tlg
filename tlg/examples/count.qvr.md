@@ -56,9 +56,9 @@ define words(xs : D.List[C.Category], goal : C.Category) : Sequent !{} =
 
 In the transitive verb category $(np \backslash s)/np$, both occurrences of $np$
 are negative and the occurrence of $s$ is positive, so that
-$\#_{np} = -2$ and $\#_{s} = 1$. The argument of the relative pronoun is itself
+$\sharp_{np} = -2$ and $\sharp_{s} = 1$. The argument of the relative pronoun is itself
 a functor, and its own argument thus counts positively: the pronoun has
-$\#_{np} = 1$, which is the formal reflex of its supplying the missing noun
+$\sharp_{np} = 1$, which is the formal reflex of its supplying the missing noun
 phrase.
 
 ```qvr
@@ -108,8 +108,8 @@ Consider (1), where each sequent takes the words in order as its antecedent.
 - (1d) *book that Kim slept*: $n,\ (n \backslash n)/(s/np),\ np,\ np \backslash s \vdash n$
 
 In (1a) and (1c) every atom has the same count on both sides. In (1b) the
-antecedent has $\#_{np} = 1 - 2 = -1$ against $0$ in the goal, and in (1d) it
-has $\#_{np} = 1 + 1 - 1 = 1$ against $0$. The verdict names the atom and the
+antecedent has $\sharp_{np} = 1 - 2 = -1$ against $0$ in the goal, and in (1d) it
+has $\sharp_{np} = 1 + 1 - 1 = 1$ against $0$. The verdict names the atom and the
 two counts, and the screened search returns `Refuted` for (1b) and (1d), in
 agreement with the exhaustive search.
 

@@ -23,7 +23,7 @@ substitution $\sigma$ assigns a structure to each variable. Matching finds the
 $\sigma$ with $P\sigma = \Gamma$, if there is one:
 
 $$
-\mathrm{match}(x_i, \Gamma) = \{x_i \mapsto \Gamma\}, \qquad
+\mathrm{match}(x_i, \Gamma) = \lbrace x_i \mapsto \Gamma\rbrace , \qquad
 \mathrm{match}(\langle P \rangle^m, \langle \Gamma \rangle^m) = \mathrm{match}(P, \Gamma),
 $$
 

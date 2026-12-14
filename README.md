@@ -75,7 +75,7 @@ the count of $p$ in a formula is the number of its positive occurrences minus
 the number of its negative ones:
 
 $$
-\#_p(A/B) = \#_p(B \backslash A) = \#_p(A) - \#_p(B), \qquad \#_p(A \bullet B) = \#_p(A) + \#_p(B).
+\sharp_p(A/B) = \sharp_p(B \backslash A) = \sharp_p(A) - \sharp_p(B), \qquad \sharp_p(A \bullet B) = \sharp_p(A) + \sharp_p(B).
 $$
 
 An unbalanced sequent is refuted without search, with the atom and the two

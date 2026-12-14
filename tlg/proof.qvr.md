@@ -27,18 +27,18 @@ $$
 \pi ::= \mathsf{Close} \mid \mathsf{Apply}(r, \pi) \mid \mathsf{Split}(r, \pi_1, \pi_2).
 $$
 
-Let $\mathrm{steps}_{\mathcal{C}}(\sigma)$ be the set of rule instances with
+Let $\mathrm{steps}(\mathcal{C}, \sigma)$ be the set of rule instances with
 conclusion $\sigma$ in the calculus $\mathcal{C}$. A certificate *proves*
 $\sigma$, written $\pi \Vdash_{\mathcal{C}} \sigma$, under the following
 conditions.
 
 - $\mathsf{Close} \Vdash_{\mathcal{C}} \sigma$ iff the identity axiom or the unit
-  axiom is in $\mathrm{steps}_{\mathcal{C}}(\sigma)$.
+  axiom is in $\mathrm{steps}(\mathcal{C}, \sigma)$.
 - $\mathsf{Apply}(r, \pi) \Vdash_{\mathcal{C}} \sigma$ iff $r$ is a one-premise
-  instance in $\mathrm{steps}_{\mathcal{C}}(\sigma)$ with premise $\sigma'$ and
+  instance in $\mathrm{steps}(\mathcal{C}, \sigma)$ with premise $\sigma'$ and
   $\pi \Vdash_{\mathcal{C}} \sigma'$.
 - $\mathsf{Split}(r, \pi_1, \pi_2) \Vdash_{\mathcal{C}} \sigma$ iff $r$ is a
-  two-premise instance in $\mathrm{steps}_{\mathcal{C}}(\sigma)$ with premises
+  two-premise instance in $\mathrm{steps}(\mathcal{C}, \sigma)$ with premises
   $\sigma_1$ and $\sigma_2$, $\pi_1 \Vdash_{\mathcal{C}} \sigma_1$, and
   $\pi_2 \Vdash_{\mathcal{C}} \sigma_2$.
 

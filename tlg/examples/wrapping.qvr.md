@@ -1,6 +1,6 @@
 # Lexical tests for discontinuity
 
-The languages $\{a^n b^n c^n \mid n \geq 1\}$ and MIX, the set of strings with
+The languages $\lbrace a^n b^n c^n \mid n \geq 1\rbrace$ and MIX, the set of strings with
 equal numbers of *a*, *b*, and *c* in any order, are standard tests of a
 formalism's capacity beyond the
 [context-free](https://en.wikipedia.org/wiki/Context-free_grammar) languages:

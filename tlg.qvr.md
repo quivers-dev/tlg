@@ -78,9 +78,9 @@ The intended models interpret a type as a set of strings. For languages
 $X, Y \subseteq \Sigma^{+}$ over a vocabulary $\Sigma$, let
 
 $$
-X \bullet Y = \{xy \mid x \in X,\ y \in Y\}, \qquad
-X / Y = \{z \mid \forall y \in Y.\ zy \in X\}, \qquad
-Y \backslash X = \{z \mid \forall y \in Y.\ yz \in X\}.
+X \bullet Y = \lbrace xy \mid x \in X,\ y \in Y\rbrace , \qquad
+X / Y = \lbrace z \mid \forall y \in Y.\ zy \in X\rbrace , \qquad
+Y \backslash X = \lbrace z \mid \forall y \in Y.\ yz \in X\rbrace .
 $$
 
 With set inclusion as the order, the subsets of $\Sigma^{+}$ form a

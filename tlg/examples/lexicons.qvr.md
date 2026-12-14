@@ -187,7 +187,7 @@ define admitted[n : Nat](words : String[Fin n]) : Bool !{} =
 Given `borrow_mobile`, the mobile slash should be able to take its argument at a
 plain fork, provided the argument occurs on the appropriate side. The fixed
 slash should still fail there. For the unary counit
-$\Diamond_m \Box^{\downarrow}_m S \vdash S$, we vary whether the two modal
+$\Diamond_m \Box_m^{\downarrow} S \vdash S$, we vary whether the two modal
 indices agree: the entry *ok* has matching modes and derives $S$, while *bad*
 pairs a mobile diamond with a fixed box and does not.
 

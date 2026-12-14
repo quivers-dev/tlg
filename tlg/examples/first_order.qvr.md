@@ -68,8 +68,8 @@ test "linear implication abstracts one occurrence" =
 To check universal introduction, we compare two proposed conclusions that differ
 in the index of a parameter already free in a hypothesis. Reading that
 hypothesis under the new binder increases the index by one, so that
-generalizing over $P(y)$ with $y$ free yields $\forall x.\, P(y)$ and not
-$\forall x.\, P(x)$. Substitution under an existential must likewise shift the
+generalizing over $P(y)$ with $y$ free yields $\forall x.\thinspace P(y)$ and not
+$\forall x.\thinspace P(x)$. Substitution under an existential must likewise shift the
 free index of the substituted term.
 
 ```qvr
@@ -121,12 +121,12 @@ Consider the two orders of quantification in
 [Moot (2013, §2.1, Figs. 1–2)](https://doi.org/10.48550/arXiv.1305.6238). The entailment in (1a) is valid and
 its converse (1b) is not.
 
-- (1a) $\exists x.\, \forall y.\, f(x, y) \vdash \forall y.\, \exists x.\, f(x, y)$
-- (1b) $\forall y.\, \exists x.\, f(x, y) \nvdash \exists x.\, \forall y.\, f(x, y)$
+- (1a) $\exists x.\thinspace \forall y.\thinspace f(x, y) \vdash \forall y.\thinspace \exists x.\thinspace f(x, y)$
+- (1b) $\forall y.\thinspace \exists x.\thinspace f(x, y) \nvdash \exists x.\thinspace \forall y.\thinspace f(x, y)$
 
 For (1a), we choose an arbitrary $v$, open the existential at $w$, and
 instantiate the universal at $v$, yielding $f(w, v)$. This same $w$ witnesses
-$\exists x.\, f(x, v)$. The index of $v$ thus changes from 1 in the continuation
+$\exists x.\thinspace f(x, v)$. The index of $v$ thus changes from 1 in the continuation
 to 2 in the body of the new existential.
 
 For (1b), instantiating the universal at a particular constant would give us a
@@ -154,7 +154,7 @@ test "a uniform witness can be used after universal introduction" =
 
 In the hierarchy of [Moot (2013, §6)](https://doi.org/10.48550/arXiv.1305.6238), applying the successor
 function increases the level of the term used as the argument of a predicate.
-From $\forall x.\, s(x)$, we can specialize at the successor of a fresh
+From $\forall x.\thinspace s(x)$, we can specialize at the successor of a fresh
 parameter and then generalize over the parameter. For existential introduction,
 we hold the predicate fixed and vary the proposed witness, which must match the
 premise structurally.
@@ -181,7 +181,7 @@ The determiner and noun occupy positions 4–5 and 5–6 in the example of
 determiner $np/n$ spanning 4–5 becomes
 
 $$
-\|np/n\|^{4,5} = \forall x.\ n(5, x) \multimap np(4, x),
+\lVert np/n\rVert^{4,5} = \forall x.\ n(5, x) \multimap np(4, x),
 $$
 
 so the argument of the rightward slash must start at 5. A following verb takes
@@ -214,7 +214,7 @@ In translating $(np \backslash s)/np$, we introduce the end of the object at
 the outer binder and the start of the subject at the inner one:
 
 $$
-\|(np \backslash s)/np\|^{1,2} = \forall y.\ np(2, y) \multimap \forall x.\ \bigl(np(x, 1) \multimap s(x, y)\bigr).
+\lVert (np \backslash s)/np\rVert^{1,2} = \forall y.\ np(2, y) \multimap \forall x.\ \bigl(np(x, 1) \multimap s(x, y)\bigr).
 $$
 
 The index for the end of the object must thus increase by one where it occurs
@@ -237,8 +237,7 @@ test "the two arguments of a transitive verb have distinct endpoints" =
 ## A Dutch verb cluster
 
 Dutch embedded clauses place the noun phrase arguments of a series of verbs
-before the verbs themselves, with the $k$th noun phrase depending on the $k$th
-verb. In *Jan Henk Cecilia de nijlpaarden zag helpen voeren* ('Jan saw Henk help
+before the verbs themselves, with noun phrase $k$ depending on verb $k$. In *Jan Henk Cecilia de nijlpaarden zag helpen voeren* ('Jan saw Henk help
 Cecilia feed the hippos'; [Moot, 2013, §3.3 and Appendix C](https://doi.org/10.48550/arXiv.1305.6238)), the
 three verbs take four noun phrases as arguments, and the resulting
 [cross-serial dependencies](https://en.wikipedia.org/wiki/Cross-serial_dependencies)

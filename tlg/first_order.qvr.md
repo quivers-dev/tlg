@@ -27,7 +27,7 @@ discontinuous dependency.
 Formulas are given by the grammar
 
 $$
-A, B ::= P(t_1, \dots, t_n) \mid A \otimes B \mid A \multimap B \mid \forall x.\, A \mid \exists x.\, A,
+A, B ::= P(t_1, \dots, t_n) \mid A \otimes B \mid A \multimap B \mid \forall x.\thinspace A \mid \exists x.\thinspace A,
 \qquad
 t ::= x \mid f(t_1, \dots, t_n).
 $$
@@ -142,15 +142,15 @@ $$
 $$
 
 $$
-\frac{\Gamma \vdash A}{\Gamma \vdash \forall x.\, A}\ \mathsf{Generalize}^{*}
+\frac{\Gamma \vdash A}{\Gamma \vdash \forall x.\thinspace A}\ \mathsf{Generalize}^{\ast}
 \qquad
-\frac{\Gamma \vdash \forall x.\, A}{\Gamma \vdash A[x := t]}\ \mathsf{Specialize}
+\frac{\Gamma \vdash \forall x.\thinspace A}{\Gamma \vdash A[x := t]}\ \mathsf{Specialize}
 $$
 
 $$
-\frac{\Gamma \vdash A[x := t]}{\Gamma \vdash \exists x.\, A}\ \mathsf{Pack}
+\frac{\Gamma \vdash A[x := t]}{\Gamma \vdash \exists x.\thinspace A}\ \mathsf{Pack}
 \qquad
-\frac{\Gamma \vdash \exists x.\, A \qquad \Delta, A \vdash C}{\Gamma, \Delta \vdash C}\ \mathsf{Open}^{*}
+\frac{\Gamma \vdash \exists x.\thinspace A \qquad \Delta, A \vdash C}{\Gamma, \Delta \vdash C}\ \mathsf{Open}^{\ast}
 $$
 
 The starred rules carry an
@@ -296,12 +296,12 @@ eigenvariable condition holds by construction.
 
 To eliminate the outer universal in the conclusion of $p$, `Specialize(p, t)`
 instantiates its bound variable with $t$. The same substitution figures in
-existential introduction, where `Pack(B, t, p)` establishes $\exists x.\, B$
+existential introduction, where `Pack(B, t, p)` establishes $\exists x.\thinspace B$
 only if $p$ establishes $B[x := t]$.
 
 In `Open(p, q)`, $p$ proves an existential and $q$ takes its body as a
 hypothesis with a fresh parameter standing for the witness. The conclusion of
-$q$ must be independent of this parameter. Otherwise, $\exists x.\, P(x)$ would
+$q$ must be independent of this parameter. Otherwise, $\exists x.\thinspace P(x)$ would
 entail $P(y)$ for an arbitrary $y$. See the [tests for an escaping
 witness](examples/first_order.qvr.md#existential-elimination).
 
@@ -430,17 +430,17 @@ expect check(xs=D.Nil, p=Generalize(Abstract(a, Hyp(0))), goal=All(Implies(a, a)
 ## From a Lambek category to a formula
 
 A Lambek category that spans the string from position $l$ to position $r$ is
-translated into a formula $\|A\|^{l,r}$ by the sort-zero case of
+translated into a formula $\lVert A\rVert^{l,r}$ by the sort-zero case of
 [Moot (2013, Table 5, equations (1)–(3))](https://doi.org/10.48550/arXiv.1305.6238):
 
 $$
-\|p\|^{l,r} = p(l, r), \qquad
-\|A \bullet B\|^{l,r} = \exists x.\ \|A\|^{l,x} \otimes \|B\|^{x,r},
+\lVert p\rVert^{l,r} = p(l, r), \qquad
+\lVert A \bullet B\rVert^{l,r} = \exists x.\ \lVert A\rVert^{l,x} \otimes \lVert B\rVert^{x,r},
 $$
 
 $$
-\|A / B\|^{l,r} = \forall x.\ \|B\|^{r,x} \multimap \|A\|^{l,x}, \qquad
-\|B \backslash A\|^{l,r} = \forall x.\ \|B\|^{x,l} \multimap \|A\|^{x,r}.
+\lVert A / B\rVert^{l,r} = \forall x.\ \lVert B\rVert^{r,x} \multimap \lVert A\rVert^{l,x}, \qquad
+\lVert B \backslash A\rVert^{l,r} = \forall x.\ \lVert B\rVert^{x,l} \multimap \lVert A\rVert^{x,r}.
 $$
 
 We existentially quantify over the interior boundary of a product and
@@ -519,7 +519,7 @@ In the case of grammars simple in the input string
 ([Moot, 2013, §3.2](https://doi.org/10.48550/arXiv.1305.6238)), `check_sentence` takes one category per word
 in the order of the words. Numbering the boundaries of a string of length $n$
 from 0 through $n$, we assign the occurrence at position $i$ the hypothesis
-$\|A_i\|^{i,i+1}$ and require the goal $\|C\|^{0,n}$. A grammar assigning
+$\lVert A_i\rVert^{i,i+1}$ and require the goal $\lVert C\rVert^{0,n}$. A grammar assigning
 first-order formulas directly can use `check`.
 
 ```qvr

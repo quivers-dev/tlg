@@ -85,7 +85,7 @@ For leftward application the argument precedes the functor, and in a mode $m$
 the division, the fork, and the rule all carry that mode:
 
 $$
-\frac{\Gamma \vdash B \qquad \Delta[A] \vdash C}{\Delta[A /_m B \circ_m \Gamma] \vdash C}\ {/}L
+\frac{\Gamma \vdash B \qquad \Delta[A] \vdash C}{\Delta[A \slash_m B \circ_m \Gamma] \vdash C}\ {/}L
 \qquad
 \frac{\Gamma \vdash B \qquad \Delta[A] \vdash C}{\Delta[\Gamma \circ_m B \backslash_m A] \vdash C}\ {\backslash}L
 $$
@@ -200,7 +200,7 @@ A link between modes also has a direction. Given a conclusion labeled $i$,
 ([Hepple, 1995, §5, rule 4](https://doi.org/10.3115/976973.976992)). The product of mode $i$ thus
 entails the product of mode $j$, $A \bullet_i B \vdash A \bullet_j B$, and the
 entailment between the corresponding divisions runs the other way,
-$A /_j B \vdash A /_i B$. A [postulate](postulate.qvr.md) applies under the
+$A \slash_j B \vdash A \slash_i B$. A [postulate](postulate.qvr.md) applies under the
 substitution $\sigma$ that matches its conclusion pattern.
 
 ```qvr
@@ -272,10 +272,10 @@ selected subtree, including each sibling and bracket encountered along that
 path. One traversal of the antecedent visits every subtree with its frame and
 collects the structural steps available there, the left rules for a hypothesis
 at a leaf, and the division rules at a fork. The left rule for
-$\Box^{\downarrow}_m$ is found at a bracket,
+$\Box_m^{\downarrow}$ is found at a bracket,
 
 $$
-\frac{\Delta[A] \vdash C}{\Delta[\langle \Box^{\downarrow}_m A \rangle^m] \vdash C}\ {\Box^{\downarrow}}L
+\frac{\Delta[A] \vdash C}{\Delta[\langle \Box_m^{\downarrow} A \rangle^m] \vdash C}\ {\Box^{\downarrow}}L
 $$
 
 and requires the matching bracket immediately outside the hypothesis.
@@ -313,7 +313,7 @@ define focus(calc : Calculus, x : Structure, frame : Frame, goal : C.Category, t
 The right rules are determined by the goal:
 
 $$
-\frac{\Gamma \circ_m B \vdash A}{\Gamma \vdash A /_m B}\ {/}R
+\frac{\Gamma \circ_m B \vdash A}{\Gamma \vdash A \slash_m B}\ {/}R
 \qquad
 \frac{B \circ_m \Gamma \vdash A}{\Gamma \vdash B \backslash_m A}\ {\backslash}R
 \qquad
@@ -323,7 +323,7 @@ $$
 $$
 \frac{\Gamma \vdash A}{\langle \Gamma \rangle^m \vdash \Diamond_m A}\ {\Diamond}R
 \qquad
-\frac{\langle \Gamma \rangle^m \vdash A}{\Gamma \vdash \Box^{\downarrow}_m A}\ {\Box^{\downarrow}}R
+\frac{\langle \Gamma \rangle^m \vdash A}{\Gamma \vdash \Box_m^{\downarrow} A}\ {\Box^{\downarrow}}R
 $$
 
 $$
