@@ -1,27 +1,80 @@
 # Extending a sequent chart with a lexicon
 
-Changing a grammar’s structural rules can affect which strings it accepts even
-when the lexical assignments are fixed. In [The worked
-grammars](examples/lexicons.qvr.md), we first compare the derivations that
-depend on association and then add a rule that permits application in a
-particular mode.
+Changing the structural rules of a grammar can change which strings it accepts
+even when every lexical assignment stays fixed. To make that comparison
+directly, a grammar should be able to state its lexicon once and choose its
+logic by naming it. The difficulty is that the natural presentation of a
+[Lambek calculus](https://en.wikipedia.org/wiki/Lambek_calculus), a
+[sequent calculus](https://ncatlab.org/nlab/show/sequent+calculus) read from
+conclusion to premises, is goal-directed, whereas a
+[deduction](https://quivers.dev/guides/deduction/) saturates a set of items
+forward from the input.
+
+This module bridges the two by reifying proof obligations as chart items. A
+request item asks whether a sequent holds, each rule of the calculus rewrites a
+request into the requests for its premises, and an answer item records a sequent
+once its premises are answered. We first define the items and the rules that
+propagate requests and answers, then state each logical and structural rule of
+the calculus as a signature that a grammar may extend, and finally discuss what
+saturation computes. The [worked grammars](examples/lexicons.qvr.md) compare
+derivations that depend on association and then add a rule that permits
+application in one mode only.
 
 ## Chart items
 
+A structured antecedent is a binary tree whose leaves are formulas, built by
+$\mathsf{hyp}(A)$, $\mathsf{fork}(m, X, Y)$ for a mode $m$, and
+$\mathsf{bracket}(m, X)$. The chart uses six kinds of item beyond the lexical
+`span(I, J, Lex(A))`:
+
+- $\mathsf{input}(i, j, X)$: the tree $X$ is a bracketing of the words in
+  $[i, j)$;
+- $\mathsf{need}(X, A)$: the sequent $X \vdash A$ has been requested;
+- $\mathsf{done}(X, A)$: the sequent $X \vdash A$ has been proved;
+- $\mathsf{via}(X, A, Y, B)$: the sequent $X \vdash A$ follows from the single
+  premise $Y \vdash B$;
+- $\mathsf{both}(X, A, Y, B, Z, C)$: the sequent $X \vdash A$ follows from the
+  two premises $Y \vdash B$ and $Z \vdash C$;
+- $\mathsf{rewrite}(X, Y)$: for every goal $A$, the sequent $X \vdash A$ follows
+  from $Y \vdash A$.
+
 If three adjacent words each receive a category of the form `Lex(A)`, the chart
-records both possible bracketings over the interval [I,J). An item
-`input(I,J,T)` records one such tree. Either tree is available as an antecedent
-even in a calculus that precludes reassociation within a proof.
+records both binary bracketings of the interval, each as an `input` item. Either
+tree is thus available as an antecedent even in a calculus that precludes
+reassociation within a proof, which is how the chart recognizes a string under
+$\mathbf{NL}$ without being told its constituent structure. The number of such
+trees over $n$ words is the
+[Catalan number](https://en.wikipedia.org/wiki/Catalan_number) $C_{n-1}$.
 
-An item `via(X,A,Y,B)` records that X entails A if Y entails B. When a step
-requires two premises, `both` records the sequents that must be established.
+The rules of `Obligations` propagate requests downward and answers upward:
 
-For a division in the antecedent, `argument` records the constituent pair and
-the sequent for the argument. Once the argument proof succeeds, the pair can be
-replaced by the application’s result within the antecedent. The same conditions
-on the position and category of the argument appear in the [sequent rules for
-principal formulas in the
-antecedent](rules.qvr.md#principal-formulas-in-the-antecedent).
+$$
+\frac{\mathsf{via}(X, A, Y, B)}{\mathsf{need}(Y, B)}
+\qquad
+\frac{\mathsf{via}(X, A, Y, B) \qquad \mathsf{done}(Y, B)}{\mathsf{done}(X, A)}
+$$
+
+$$
+\frac{\mathsf{both}(X, A, Y, B, Z, C)}{\mathsf{need}(Y, B) \qquad \mathsf{need}(Z, C)}
+\qquad
+\frac{\mathsf{both}(X, A, Y, B, Z, C) \qquad \mathsf{done}(Y, B) \qquad \mathsf{done}(Z, C)}{\mathsf{done}(X, A)}
+$$
+
+`Sequents` adds the identity axiom, $\mathsf{need}(\mathsf{hyp}(A), A)$ yields
+$\mathsf{done}(\mathsf{hyp}(A), A)$, and the machinery for left rules. A left
+rule acts on a subtree of the antecedent and leaves the goal unchanged, so it is
+stated as a `rewrite` of the subtree. The items $\mathsf{node}(X)$ enumerate
+the subtrees of a requested antecedent, `inside_left` and `inside_right` lift a
+rewrite of a daughter to a rewrite of the fork that contains it, and
+`lift_rewrite` turns a rewrite of the whole antecedent into a `via` item.
+
+The left rule for a division needs a premise of its own. An item
+$\mathsf{argument}(T, X, B, A)$ records that the subtree $T$ consists of a
+functor seeking $B$ and a sister $X$ in the required position. It requests
+$X \vdash B$ and, once that sequent is proved, licenses
+$\mathsf{rewrite}(T, \mathsf{hyp}(A))$. The same conditions on the position and
+category of the argument appear in the [sequent rules for principal formulas in
+the antecedent](rules.qvr.md#principal-formulas-in-the-antecedent).
 
 ```qvr
 import categorial as C
@@ -57,7 +110,16 @@ export deduction signature Sequents
 
 ## Goal selection
 
-To ask whether a string has some category other than `S`, extend `Sequents` with
+`Sentences` requests the goal $S$ for every bracketing of every interval and
+records a proof as an ordinary `span`:
+
+$$
+\frac{\mathsf{input}(i, j, X)}{\mathsf{need}(X, S)}
+\qquad
+\frac{\mathsf{input}(i, j, X) \qquad \mathsf{done}(X, S)}{\mathsf{span}(i, j, S)}
+$$
+
+To ask whether a string has some category other than $S$, extend `Sequents` with
 a pair of rules that request and record a proof for that category. The rule
 recording the proof must preserve both endpoints of the input, since a proper
 substring might itself have the category in question.
@@ -73,15 +135,39 @@ export deduction signature Sentences
 
 ## The two divisions and product
 
-Both division constructors take the result first, so that `Fwd(A,B)` and
-`Bwd(A,B)` correspond to A/B and B\A, respectively, in [Lambek’s
-notation](https://www.cs.cmu.edu/~fp/courses/15836-f23/misc/Lambek58.pdf) (§8).
-In proving the former we introduce a hypothetical B to the right of the
-antecedent, while in proving the latter we introduce it to the left.
+Both division constructors take the result first, so that `Fwd(A, B)` and
+`Bwd(A, B)` correspond to $A/B$ and $B \backslash A$, respectively, in the
+notation of [Lambek (1958, §8)](https://doi.org/10.1080/00029890.1958.11989160). The rules of the nonassociative
+calculus ([Lambek, 1961](https://doi.org/10.1090/psapm/012/9972)) for these connectives are the following,
+where $\Delta[\ ]$ is a tree with one distinguished position.
 
-For product introduction the two daughters of the root determine which hypotheses
-are available to prove each factor. Product elimination replaces a single
-hypothesis by the two factors in their original order.
+$$
+\frac{\Gamma \vdash B \qquad \Delta[A] \vdash C}{\Delta[(A/B,\ \Gamma)] \vdash C}\ {/}L
+\qquad
+\frac{(\Gamma,\ B) \vdash A}{\Gamma \vdash A/B}\ {/}R
+$$
+
+$$
+\frac{\Gamma \vdash B \qquad \Delta[A] \vdash C}{\Delta[(\Gamma,\ B \backslash A)] \vdash C}\ {\backslash}L
+\qquad
+\frac{(B,\ \Gamma) \vdash A}{\Gamma \vdash B \backslash A}\ {\backslash}R
+$$
+
+$$
+\frac{\Delta[(A,\ B)] \vdash C}{\Delta[A \bullet B] \vdash C}\ {\bullet}L
+\qquad
+\frac{\Gamma \vdash A \qquad \Delta \vdash B}{(\Gamma,\ \Delta) \vdash A \bullet B}\ {\bullet}R
+$$
+
+`Elimination` realizes the two left rules for division as `argument` items, and
+`Introduction` realizes the two right rules as `via` items. In proving $A/B$ we
+introduce a hypothetical $B$ to the right of the antecedent, while in proving
+$B \backslash A$ we introduce it to the left.
+
+For product introduction, the two daughters of the root determine which
+hypotheses are available to prove each factor. Product elimination replaces a
+single hypothesis by the two factors in their original order, and so it is a
+`rewrite` with no premise of its own.
 
 ```qvr
 #! A left rule for division can use an argument once its sequent has been proved.
@@ -106,12 +192,28 @@ export deduction signature Product
 
 ## Association and permutation
 
-Following [Hepple (1995, §§2, 5)](https://aclanthology.org/E95-1018/), we
-distinguish four calculi (NL, L, NLP, and LP) according to whether they permit
-association and whether they permit exchange. To see why these permissions matter
-independently, consider a leaf embedded in the left daughter of a tree. Exchange
-can move the entire daughter to the right, but moving the leaf alone may first
-require a change in which constituents are sisters.
+Following [Hepple (1995, §§2, 5)](https://doi.org/10.3115/976973.976992), we distinguish four calculi
+according to whether they permit association and whether they permit exchange:
+
+| | no exchange | exchange |
+|---|---|---|
+| no association | $\mathbf{NL}$ | $\mathbf{NLP}$ |
+| association | $\mathbf{L}$ | $\mathbf{LP}$ |
+
+Each structural rule is a rewrite that applies at any subtree:
+
+$$
+\frac{\Delta[((X,\ Y),\ Z)] \vdash C}{\Delta[(X,\ (Y,\ Z))] \vdash C}
+\qquad
+\frac{\Delta[(X,\ (Y,\ Z))] \vdash C}{\Delta[((X,\ Y),\ Z)] \vdash C}
+\qquad
+\frac{\Delta[(Y,\ X)] \vdash C}{\Delta[(X,\ Y)] \vdash C}
+$$
+
+To see why the two permissions matter independently, consider a leaf embedded in
+the left daughter of a tree. Exchange can move the entire daughter to the right,
+but moving the leaf alone may first require a change in which constituents are
+sisters.
 
 To omit product, extend `Sentences`, `Elimination`, and `Introduction` directly,
 along with the signatures for the desired structural rules.
@@ -141,15 +243,18 @@ export deduction signature LP
 
 ## Mode-specific operations
 
-A functor of category `ModeFwd(m,A,B)` can take an argument of category B only
-at a fork labeled `m`. The grammar specifies the atom for the mode and the
-conditions under which a fork can bear that label. The [mobile
-mode](examples/lexicons.qvr.md) allows a premise in one mode to establish a
-conclusion in the plain mode. Licensing the reverse inference would require a
-second rule.
+In a multimodal calculus ([Moortgat, 1996](https://doi.org/10.1007/BF00159344)), each mode $m$ has
+its own product $\bullet_m$ and divisions $/_m$ and $\backslash_m$, residuated
+with respect to a structural connective of that mode. A functor of category
+`ModeFwd(m, A, B)`, that is $A /_m B$, can take an argument of category $B$ only
+at a fork labeled $m$. The grammar specifies the atom for the mode and the
+conditions under which a fork can bear that label. The
+[mobile mode](examples/lexicons.qvr.md#an-extension-owned-by-the-grammar)
+allows a premise in one mode to establish a conclusion in the plain mode.
+Licensing the reverse inference would require a second rule.
 
-The order of the words is given in the input to this chart. Recovering that order
-from a hybrid proof term would require a further computation.
+The order of the words is given in the input to this chart. Recovering that
+order from a hybrid proof term would require a further computation.
 
 ```qvr
 #! The grammar must construct a fork of the appropriate mode or declare a link
@@ -167,11 +272,26 @@ export deduction signature Modes
 
 ## Unary adjoints
 
-The adjunction between diamond and box gives the introduction and elimination
-rules for a structural bracket. A left rule can change the hypothesis within the
-bracket while preserving the bracket itself. The box rule is a case in which the
-bracket figures in the inference. See [Jäger 2002, Fig.
-2](https://aclanthology.org/W02-2221/).
+The unary connectives $\Diamond_m$ and $\Box^{\downarrow}_m$ form an
+[adjoint pair](https://ncatlab.org/nlab/show/adjunction),
+$\Diamond_m A \vdash B$ iff $A \vdash \Box^{\downarrow}_m B$, and $\Diamond_m$
+is the logical counterpart of a structural bracket $\langle\ \rangle^m$
+([Moortgat, 1996](https://doi.org/10.1007/BF00159344); [Jäger, 2002, Fig. 2](https://aclanthology.org/W02-2221/)):
+
+$$
+\frac{\Delta[\langle A \rangle^m] \vdash C}{\Delta[\Diamond_m A] \vdash C}\ {\Diamond}L
+\qquad
+\frac{\Gamma \vdash A}{\langle \Gamma \rangle^m \vdash \Diamond_m A}\ {\Diamond}R
+\qquad
+\frac{\Delta[A] \vdash C}{\Delta[\langle \Box^{\downarrow}_m A \rangle^m] \vdash C}\ {\Box^{\downarrow}}L
+\qquad
+\frac{\langle \Gamma \rangle^m \vdash A}{\Gamma \vdash \Box^{\downarrow}_m A}\ {\Box^{\downarrow}}R
+$$
+
+A left rule can change the hypothesis within a bracket while preserving the
+bracket itself. The box rule is the case in which the bracket figures in the
+inference: it applies only to a boxed hypothesis that the matching bracket
+immediately encloses.
 
 ```qvr
 #! Moving a constituent across a unary bracket requires a postulate for the mode
@@ -189,12 +309,24 @@ export deduction signature Brackets
 
 ## Additives
 
-To introduce A ∧ B, both conjuncts must follow from the same antecedent. If A ∨
-B occurs in the antecedent, the goal must follow when either disjunct replaces
-it within the same context. This is why `branch` preserves the surrounding
-structure for both premises, even when a unary bracket encloses the disjunction.
-See [Kuznetsov and Okhotin 2017, §5, Fig.
-6](https://aclanthology.org/W17-3414/).
+The additive conjunction and disjunction share their context between premises
+([Kuznetsov & Okhotin, 2017, §5, Fig. 6](https://doi.org/10.18653/v1/W17-3414)):
+
+$$
+\frac{\Gamma \vdash A \qquad \Gamma \vdash B}{\Gamma \vdash A \wedge B}
+\qquad
+\frac{\Delta[A_i] \vdash C}{\Delta[A_1 \wedge A_2] \vdash C}
+\qquad
+\frac{\Gamma \vdash A_i}{\Gamma \vdash A_1 \vee A_2}
+\qquad
+\frac{\Delta[A] \vdash C \qquad \Delta[B] \vdash C}{\Delta[A \vee B] \vdash C}
+$$
+
+To introduce $A \wedge B$, both conjuncts must follow from the same antecedent.
+If $A \vee B$ occurs in the antecedent, the goal must follow when either
+disjunct replaces it within the same context. This is why `branch` preserves
+the surrounding structure for both premises, even when a unary bracket encloses
+the disjunction.
 
 ```qvr
 #! A single rewrite would allow us to choose a disjunct. The left rule requires a
@@ -216,11 +348,18 @@ export deduction signature Additives
 
 ## Empty arguments and the multiplicative unit
 
-If the calculus admits the empty antecedent, we can prove A/A by discharging the
-sole hypothesis in A ⇒ A. This in turn allows us to saturate a functor that
-selects A/A without adding a word to the string. The unit makes the empty
-antecedent available as a formula ([Kuznetsov (2017,
-§2)](https://arxiv.org/abs/1711.06361)).
+Lambek's calculus requires every antecedent to be nonempty. If the calculus
+admits the empty antecedent, we can prove $A/A$ by discharging the sole
+hypothesis in $A \vdash A$. This in turn allows us to saturate a functor that
+selects $A/A$ without adding a word to the string. The unit $\mathbf{1}$ makes
+the empty antecedent available as a formula
+([Kuznetsov, 2017, §2](https://doi.org/10.48550/arXiv.1711.06361)):
+
+$$
+\frac{\Delta[\ ] \vdash C}{\Delta[\mathbf{1}] \vdash C}\ {\mathbf{1}}L
+\qquad
+\frac{}{\ \vdash \mathbf{1}}\ {\mathbf{1}}R
+$$
 
 Since each lexical entry consumes a token, the chart still requires a nonempty
 input. Use [the sequent checker](proof.qvr.md) to ask whether a formula follows
@@ -248,14 +387,32 @@ export deduction signature Unit
 
 ## Saturation
 
-With `std.semiring.Boolean`, saturation yields the least set of requests and
-established sequents closed under the rules. Since successive rotations can
-return to a previous sequent, counting paths would also count the ways of
-undoing a rotation.
+With the Boolean semiring of
+[`std.semiring`](https://quivers.dev/reference/stdlib/semiring.qvr/), saturation
+yields the least set of requests and established sequents closed under the
+rules. Since successive rotations can return to a previous sequent, counting
+paths would also count the ways of undoing a rotation, and so the weight of a
+goal under a counting semiring would not be a number of proofs.
 
 The chart considers all input bracketings. When the structural permissions also
 allow arbitrary permutations, it can consider each order of the leaves. To
 retrieve complete goals for a larger input, call `Grammar.goals` with an empty
-list of additional facts, as in [the worked grammars](examples/lexicons.qvr.md).
+list of additional facts, as in [the worked grammars](examples/lexicons.qvr.md#querying-the-checked-chart).
 If the configured term depth or evaluator step budget excludes a derivation,
-absence of a result leaves the sequent’s derivability unresolved.
+absence of a result leaves the derivability of the sequent unresolved.
+
+The rules stated here are those of the [explicit sequent
+checker](rules.qvr.md), which represents antecedents as values, searches
+depth-first, and returns a [certificate](proof.qvr.md#certificates). The
+[Lambek–Grishin chart](grishin.qvr.md) reuses `Obligations` for a calculus whose
+antecedents are single formulas.
+
+## References
+
+- Hepple, M. (1995). Mixing modes of linguistic description in categorial grammar. In *Seventh Conference of the European Chapter of the Association for Computational Linguistics*. Association for Computational Linguistics. [doi:10.3115/976973.976992](https://doi.org/10.3115/976973.976992)
+- Jäger, G. (2002). Residuation, structural rules and context freeness. In *Proceedings of the Sixth International Workshop on Tree Adjoining Grammar and Related Frameworks (TAG+6)* (pp. 151-158). Association for Computational Linguistics. <https://aclanthology.org/W02-2221/>
+- Kuznetsov, S. (2017). Eliminating the unit constant in the Lambek calculus with brackets. *arXiv*. [doi:10.48550/arXiv.1711.06361](https://doi.org/10.48550/arXiv.1711.06361)
+- Kuznetsov, S., & Okhotin, A. (2017). Conjunctive categorial grammars. In *Proceedings of the 15th Meeting on the Mathematics of Language* (pp. 140-151). Association for Computational Linguistics. [doi:10.18653/v1/W17-3414](https://doi.org/10.18653/v1/W17-3414)
+- Lambek, J. (1958). The mathematics of sentence structure. *The American Mathematical Monthly*, 65(3), 154-170. [doi:10.1080/00029890.1958.11989160](https://doi.org/10.1080/00029890.1958.11989160)
+- Lambek, J. (1961). On the calculus of syntactic types. In *Structure of language and its mathematical aspects* (Proceedings of Symposia in Applied Mathematics, Vol. 12, pp. 166-178). American Mathematical Society. [doi:10.1090/psapm/012/9972](https://doi.org/10.1090/psapm/012/9972)
+- Moortgat, M. (1996). Multimodal linguistic inference. *Journal of Logic, Language and Information*, 5(3-4), 349-385. [doi:10.1007/BF00159344](https://doi.org/10.1007/BF00159344)

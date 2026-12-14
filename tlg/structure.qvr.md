@@ -1,16 +1,53 @@
 # Structures and calculi
 
-A binary tree with hypotheses A and B is distinct from a single leaf labeled A ·
-B. In nonassociative Lambek calculus (NL), both can serve as antecedents, and a
-product rule relates their entailments to a given category. See [Jäger 2002,
-§2.1, Fig. 1](https://aclanthology.org/W02-2221/).
+The antecedent of a sequent in the associative Lambek calculus is a list of
+formulas, and the comma that separates them is silently associative. Once
+association is a permission that a grammar may withhold, the antecedent must
+record how its formulas are grouped: a binary tree with hypotheses $A$ and $B$
+is distinct from a single leaf labeled $A \bullet B$, and both can serve as
+antecedents in the nonassociative calculus $\mathbf{NL}$, where a product rule
+relates what each entails ([Jäger, 2002, §2.1, Fig. 1](https://aclanthology.org/W02-2221/)).
+
+This module defines the two parameters of every judgment the
+[proof checker](proof.qvr.md) makes: (i) a *calculus*, given as the list of
+structural and logical permissions added to $\mathbf{NL}$; and (ii) a
+*structured sequent*, whose antecedent is a tree with mode-labeled forks and
+unary brackets. It then defines the validation that a sequent and a calculus
+must pass together before any rule applies.
 
 ## Structural permissions
 
-Starting with NL, which admits only the plain binary mode, we can add a law to a
-calculus using `With(law, calc)`. A `BinaryMode` introduces a family of divisions
-and products, while a `UnaryMode` introduces a pair of adjoints. Specifying
-association or exchange for one mode leaves the other modes unaffected.
+Formulas are the [categories](https://github.com/quivers-dev/categorial/blob/main/categorial.qvr.md)
+of the `categorial` package. In a multimodal calculus
+([Moortgat, 1996](https://doi.org/10.1007/BF00159344)), each binary mode $m$ has its own product and
+divisions, each unary mode has its own pair of modalities, and the plain mode is
+written without an index:
+
+$$
+A, B ::= p \mid A /_m B \mid B \backslash_m A \mid A \bullet_m B \mid \Diamond_m A \mid \Box^{\downarrow}_m A \mid \mathbf{1} \mid A \wedge B \mid A \vee B.
+$$
+
+A calculus is $\mathbf{NL}$, which admits only the plain binary mode, or a
+calculus extended by one law, written `With(law, calc)`. The laws fall into
+three groups.
+
+| Law | Effect |
+|---|---|
+| `BinaryMode(m)`, `UnaryMode(m)` | declare the connectives of mode $m$ |
+| `WithUnit`, `Additives`, `ProductFree` | admit $\mathbf{1}$, admit $\wedge$ and $\vee$, or exclude every product |
+| `AllowEmpty` | admit the empty antecedent |
+| `Associate(m)`, `Exchange(m)` | rebracket or reorder at forks of mode $m$ |
+| `Link(i, j)` | prove a conclusion with a fork of mode $i$ from a premise with that fork in mode $j$ |
+| `Postulate(P, Q)` | prove a conclusion matching the pattern $P$ from the premise that instantiates $Q$ |
+| `Weaken(d, m)`, `Contract(m)`, `Expand(m)` | discard a sister, duplicate a subtree, or merge two equal sisters |
+
+A `BinaryMode` introduces a family of divisions and a product, while a
+`UnaryMode` introduces a pair of adjoints. Specifying association or exchange
+for one mode leaves the other modes unaffected, which is what allows a single
+grammar to combine a rigid mode for one dependency with a flexible mode for
+another. A postulate is stated over patterns, in which `Slot(i)` is a variable
+ranging over subtrees, `Fork(m, P, Q)` matches a fork of mode $m$, and
+`Mark(m, P)` matches a bracket of mode $m$.
 
 ```qvr
 import categorial as C
@@ -60,13 +97,22 @@ export define enabled(calc : Calculus, law : Law) : Bool !{} =
 
 ## Presets
 
-Adding association to NL gives L, in which the bracketing of an antecedent may
-vary while its leaf order remains fixed. To permit movement of an argument,
-enclose it in a unary bracket and add the postulate in `marked_exchange` for the
-desired direction, or add both postulates to permit movement in either
-direction. The [one-way movement
-example](examples/conformance.qvr.md#a-local-postulate) illustrates the
-difference.
+Adding association to $\mathbf{NL}$ gives $\mathbf{L}$, in which the bracketing
+of an antecedent may vary while its leaf order remains fixed. To permit movement
+of an argument without giving up that order in general, enclose the argument in
+a unary bracket of mode $k$ and add the two postulates of `marked_exchange`,
+
+$$
+\langle \Gamma \rangle^k \circ_m \Delta \ \longleftrightarrow\ \Delta \circ_m \langle \Gamma \rangle^k,
+$$
+
+or add only one of them to permit movement in one direction. The [one-way
+movement example](examples/conformance.qvr.md#a-local-postulate) illustrates the
+difference. A lexical item can thus be made
+mobile by assigning it a category of the form
+$\Diamond_k \Box^{\downarrow}_k A$: the left rule for $\Diamond_k$ introduces
+the bracket, the postulate moves the bracketed constituent, and the left rule
+for $\Box^{\downarrow}_k$ removes the bracket at the landing site.
 
 ```qvr
 #! L allows reassociation of a nonempty antecedent.
@@ -89,13 +135,27 @@ export define admits_empty(calc : Calculus) : Bool !{} =
 
 ## Antecedents
 
-If an empty daughter occurs at a plain fork, concatenation returns the other
-daughter. The constructor `Combine` retains the empty daughter until we have
-established that the calculus admits it, and normalization preserves any brackets
-around it.
+Antecedents are generated by the grammar in (1), where $\epsilon$ is the empty
+structure, $\circ_m$ a fork of mode $m$, and $\langle\ \rangle^m$ a bracket.
 
-In using `sequence` we choose a right-branching tree for a list of hypotheses. A
-different choice can affect derivability in NL.
+$$
+\Gamma, \Delta ::= \epsilon \mid A \mid (\Gamma \circ_m \Delta) \mid \langle \Gamma \rangle^m
+\tag{1}
+$$
+
+A sequent $\Gamma \vdash A$ is `Entails(x, a)`. The *width* of an antecedent is
+its number of hypotheses, counted irrespective of forks and brackets.
+
+The smart constructor `combine` treats the empty structure as an identity for
+the plain fork, $\epsilon \circ \Gamma = \Gamma = \Gamma \circ \epsilon$, and
+only for it. The constructor `Combine` itself retains an empty daughter until
+validation has established that the calculus admits it, and normalization
+preserves any bracket around an empty structure, since $\langle \epsilon
+\rangle^m$ remains a constituent.
+
+In using `sequence` we choose a right-branching tree for a list of hypotheses.
+A different choice can affect derivability in $\mathbf{NL}$, and has no effect
+in a calculus with plain association.
 
 ```qvr
 export family Structure : Type deriving (Eq, Show)
@@ -151,9 +211,11 @@ export define sequence(xs : D.List[C.Category]) : Structure !{} =
 ## The distinguished occurrence
 
 A proof can use two occurrences of the same formula differently. The rules thus
-refer to the occurrence affected by an inference through a frame that records
-the path from the selected subtree to the root, including the sibling at each
-fork. The same frame locates the lexical terms affected by the inference in the
+refer to the occurrence affected by an inference through a *frame*
+$\Delta[\ ]$, a tree with one hole, represented as the path from the selected
+subtree to the root together with the sibling at each fork. Filling the hole of
+$\Delta[\ ]$ with $\Gamma$ gives $\Delta[\Gamma]$, computed by `plug`. The same
+frame locates the lexical terms affected by the inference in the
 [semantic interpretation](semantics.qvr.md#from-a-frame-to-a-position).
 
 ```qvr
@@ -184,12 +246,18 @@ export define plug(frame : Frame, x : Structure) : Structure !{} =
 
 ## Checking a sequent
 
-An underspecified noun may unify with a singular noun, though the two categories
-remain distinct after normalization. The identity axiom requires equality of the
-normalized categories, both of which must belong to the signature. Thus a
-sequent with an ill-formed formula on both sides is still invalid. See the
-[identity and agreement
-examples](examples/conformance.qvr.md#features-and-identity).
+A sequent is well formed under a calculus if (i) each connective in it belongs
+to a declared mode or an admitted group; (ii) each fork and bracket of the
+antecedent bears a declared mode; (iii) the antecedent is empty only if the
+calculus admits that; and (iv) each formula has a canonical form, which
+requires its feature bundles to be consistent.
+
+An underspecified noun may [unify](https://github.com/quivers-dev/categorial/blob/main/categorial/unification.qvr.md)
+with a singular noun, though the two categories remain distinct after
+normalization. The identity axiom requires equality of the normalized
+categories, both of which must belong to the signature. Thus a sequent with an
+ill-formed formula on both sides is still invalid. See the
+[identity and agreement examples](examples/conformance.qvr.md#features-and-identity).
 
 ```qvr
 # Check membership in the signature before testing for identity, since even a
@@ -283,13 +351,26 @@ define antecedent(calc : Calculus, x : Structure) : D.Option[Structure] !{} =
 
 ## Checking a structural postulate
 
-For a backward step specified by `Postulate(conclusion, premise)`, the two
-patterns must contain the same variables, each occurring once per pattern. The
-modes in both patterns must be declared. A backward step can remove brackets and
-must preserve or decrease the total number of structural nodes.
+A law `Postulate(P, Q)` licenses the backward step from a conclusion that
+matches $P$ to the premise that instantiates $Q$. It is valid if (i) the two
+patterns contain the same variables, each occurring once per pattern; (ii) every
+mode in either pattern is declared; and (iii) $|P| \geq |Q|$, where $|\cdot|$
+counts the forks and marks of a pattern. Condition (i) makes the postulate
+linear: it can permute subtrees and move or remove brackets, but it can neither
+copy nor delete a hypothesis. Condition (iii) ensures that a backward step never
+enlarges the structure, which keeps this part of the search space finite.
+
+A potential worry is that (iii) excludes postulates of linguistic interest that
+introduce a bracket when read from conclusion to premise. While such postulates
+can be stated, admitting them would let search generate unboundedly deep
+structures, and the [contraction budget](proof.qvr.md#contraction)
+shows what bounding such a rule costs in completeness. The restriction applies
+to search and checking alike, so a certificate cannot use a postulate that
+validation rejects.
 
 Weakening, contraction, and expansion have separate rules, each of which a
-grammar can license independently of these linear postulates. See
+grammar can license independently of these linear postulates. A `Link` or a
+`Contract` must likewise name declared binary modes. See
 [instantiation](postulate.qvr.md) for the correspondence between variables and
 lexical occurrences.
 
@@ -359,8 +440,8 @@ export define canonical(calc : Calculus, s : Sequent) : D.Option[Sequent] !{} =
 
 ## An empty proof obligation
 
-Both `AllowEmpty` and `WithUnit` allow us to ask what follows from an empty root,
-though only `WithUnit` also licenses the formula `One`.
+Both `AllowEmpty` and `WithUnit` allow us to ask what follows from an empty
+root, though only `WithUnit` also licenses the formula $\mathbf{1}$.
 
 ```qvr example
 let a = C.Atom("a")
@@ -369,3 +450,12 @@ expect canonical(calc=NL, s=s) == D.None
 expect canonical(calc=With(AllowEmpty, NL), s=s) == D.Some(s)
 expect canonical(calc=With(AllowEmpty, NL), s=Entails(Empty, C.One)) == D.None
 ```
+
+The [cut-free rules](rules.qvr.md) are stated over the structures and frames
+defined here, and [`tlg.count`](count.qvr.md) classifies the laws by whether
+they preserve the multiset of hypotheses.
+
+## References
+
+- Jäger, G. (2002). Residuation, structural rules and context freeness. In *Proceedings of the Sixth International Workshop on Tree Adjoining Grammar and Related Frameworks (TAG+6)* (pp. 151-158). Association for Computational Linguistics. <https://aclanthology.org/W02-2221/>
+- Moortgat, M. (1996). Multimodal linguistic inference. *Journal of Logic, Language and Information*, 5(3-4), 349-385. [doi:10.1007/BF00159344](https://doi.org/10.1007/BF00159344)
