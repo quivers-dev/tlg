@@ -312,4 +312,4 @@ vary those remaining conditions one at a time.
 
 ## References
 
-- van Benthem, J. (1991). *Language in action: Categories, lambdas and dynamic logic*. Studies in Logic and the Foundations of Mathematics, 130. North-Holland. [doi:10.1016/S0049-237X(09)X7024-2](https://doi.org/10.1016/S0049-237X(09)X7024-2)
+- van Benthem, J. (1991). *Language in action: Categories, lambdas and dynamic logic*. Studies in Logic and the Foundations of Mathematics, Vol. 130. North-Holland. [doi:10.1016/S0049-237X(09)X7024-2](https://doi.org/10.1016/S0049-237X(09)X7024-2)

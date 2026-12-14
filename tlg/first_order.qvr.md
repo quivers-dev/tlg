@@ -1,27 +1,49 @@
 # First-order multiplicative intuitionistic linear logic
 
-A verb can select a noun phrase whose right boundary coincides with the verb’s
-left boundary. In first-order multiplicative intuitionistic linear logic
-(MILL1), a predicate for that noun phrase takes the shared boundary as one
-argument and a universally quantified position as the other. The proof must
-respect both the constraints on positions and the requirement to use each
-lexical occurrence once.
+The calculi for discontinuity each add machinery to the Lambek calculus: labels,
+separators, or sorted wrapping operations. [Moot & Piazza
+(2001)](https://doi.org/10.1023/A:1008399708659) take a different route. In first-order multiplicative
+intuitionistic [linear logic](https://ncatlab.org/nlab/show/linear+logic)
+(MILL1), the only connectives are the tensor, the linear implication, and the
+two quantifiers, and word order is expressed by letting each predicate take the
+string positions it spans as arguments. A verb that selects a noun phrase on
+its left is then a formula whose noun phrase argument ends at the position
+where the verb begins, with a universally quantified position for where the
+noun phrase starts. [Moot (2013)](https://doi.org/10.48550/arXiv.1305.6238) identifies fragments of
+MILL1 that correspond to the Lambek calculus and to the displacement calculus,
+so that one logic serves as a common target for both.
 
-The natural deduction checker verifies both conditions for the rules in [Moot
-(2013, §2, Table 2)](https://arxiv.org/abs/1305.6238). The [worked
-proofs](examples/first_order.qvr.md) work through the scope of witnesses and the
-use of position arguments in a discontinuous dependency.
+A proof in MILL1 must respect two independent conditions: the constraints on
+positions, enforced by unification of first-order terms, and linearity, the
+requirement to use each lexical occurrence once. This module provides a checker
+for explicit natural deductions, which verifies both conditions for the rules of
+[Moot (2013, §2, Table 2)](https://doi.org/10.48550/arXiv.1305.6238), and a translation from Lambek
+categories to formulas. The [worked proofs](examples/first_order.qvr.md) work
+through the scope of witnesses and the use of position arguments in a
+discontinuous dependency.
 
 ## Terms and formulas
+
+Formulas are given by the grammar
+
+$$
+A, B ::= P(t_1, \dots, t_n) \mid A \otimes B \mid A \multimap B \mid \forall x.\, A \mid \exists x.\, A,
+\qquad
+t ::= x \mid f(t_1, \dots, t_n).
+$$
 
 We identify a predicate or function symbol by its name and arity, representing
 its arguments by a list terminating in `End`. This allows us to represent a
 constant as a function with an empty argument list, as well as to construct the
-successor terms of §6 and the four-place predicates of §3.3.
+successor terms of [Moot (2013, §6)](https://doi.org/10.48550/arXiv.1305.6238) and the four-place predicates
+of §3.3.
 
 The two quantifiers bind variables of the term sort, with `Logic.Term.var(0)`
-referring to the nearest enclosing binder in either case. Quivers generates the
-corresponding operations for capture-avoiding substitution.
+referring to the nearest enclosing binder in either case. The
+[`syntax` declaration](https://quivers.dev/reference/qvr/object-languages/)
+generates the corresponding operations for
+[capture-avoiding substitution](https://en.wikipedia.org/wiki/Capture-avoiding_substitution)
+over [de Bruijn indices](https://en.wikipedia.org/wiki/De_Bruijn_index).
 
 ```qvr
 import std.data as D
@@ -52,10 +74,11 @@ export define span(name : String, l : Logic.Term, r : Logic.Term) : Logic.Formul
 
 ## Scope
 
-At the root, `parameters` gives the number of free parameters available in
-hypotheses and annotations, which is zero for a closed sentence. As the proof
-introduces binders, an index is in scope if it refers to a parameter available
-at that point.
+A proof is checked relative to a number of *parameters*, the free term
+variables that hypotheses and annotations may mention. At the root this number
+is zero for a closed sentence. As the proof passes under quantifier rules the
+number grows, and an index is in scope if it refers to a parameter available at
+that point. `scoped(A, n)` holds if every free index of $A$ is below $n$.
 
 ```qvr
 define term_ok(t : Logic.Term, depth : Int) : Bool !{} =
@@ -101,13 +124,50 @@ where
 
 ## Linear hypotheses
 
-A term index counts enclosing quantifiers and eigenvariables. A hypothesis index
-counts assumptions, including those already consumed, so using hypothesis 0
-leaves the indices of the remaining hypotheses unchanged.
+A proof term has one constructor for each rule. The rules are those of natural
+deduction, with contexts that are multisets of formula occurrences:
 
-When a quantifier introduces a parameter, we retain the depth at which each
-available hypothesis was introduced. The checker uses that depth to shift the
-term indices when it reads the hypothesis.
+$$
+\frac{}{A \vdash A}\ \mathsf{Hyp}
+\qquad
+\frac{\Gamma, A \vdash B}{\Gamma \vdash A \multimap B}\ \mathsf{Abstract}
+\qquad
+\frac{\Gamma \vdash A \multimap B \qquad \Delta \vdash A}{\Gamma, \Delta \vdash B}\ \mathsf{Apply}
+$$
+
+$$
+\frac{\Gamma \vdash A \qquad \Delta \vdash B}{\Gamma, \Delta \vdash A \otimes B}\ \mathsf{Pair}
+\qquad
+\frac{\Gamma \vdash A \otimes B \qquad \Delta, A, B \vdash C}{\Gamma, \Delta \vdash C}\ \mathsf{Unpack}
+$$
+
+$$
+\frac{\Gamma \vdash A}{\Gamma \vdash \forall x.\, A}\ \mathsf{Generalize}^{*}
+\qquad
+\frac{\Gamma \vdash \forall x.\, A}{\Gamma \vdash A[x := t]}\ \mathsf{Specialize}
+$$
+
+$$
+\frac{\Gamma \vdash A[x := t]}{\Gamma \vdash \exists x.\, A}\ \mathsf{Pack}
+\qquad
+\frac{\Gamma \vdash \exists x.\, A \qquad \Delta, A \vdash C}{\Gamma, \Delta \vdash C}\ \mathsf{Open}^{*}
+$$
+
+The starred rules carry an
+[eigenvariable](https://en.wikipedia.org/wiki/Natural_deduction) condition: $x$
+must not occur free in $\Gamma$ for `Generalize`, nor in $\Delta$ or $C$ for
+`Open`.
+
+Linearity is the condition that the contexts of the two premises of a binary
+rule are disjoint and that every hypothesis is used. The checker enforces it by
+threading the context through the proof: a hypothesis index counts assumptions,
+including those already consumed, so using hypothesis 0 marks it `Spent` and
+leaves the indices of the remaining hypotheses unchanged. A term index, by
+contrast, counts enclosing quantifiers and eigenvariables.
+
+When a quantifier rule introduces a parameter, we retain the depth at which
+each available hypothesis was introduced. The checker uses that depth to shift
+the term indices when it reads the hypothesis.
 
 ```qvr
 export family Proof : Type
@@ -156,15 +216,20 @@ define consume(i : Int, env : Context, depth : Int) : Result !{} =
 
 ## Multiplicatives
 
-In `Abstract(A,p)`, p acquires A as hypothesis 0. In `Unpack(p,q)`, q acquires
-the two components of the product proved by p as hypotheses 0 and 1 in that
-order. Both rules require the subproof to discharge all the hypotheses they
-introduce.
+In `Abstract(A, p)`, $p$ acquires $A$ as hypothesis 0. In `Unpack(p, q)`, $q$
+acquires the two components of the product proved by $p$ as hypotheses 0 and 1
+in that order. Both rules require the subproof to discharge all the hypotheses
+they introduce, which the checker verifies by requiring the corresponding
+entries of the returned context to be `Spent`.
 
 In checking an application or a pair, we pass the hypotheses unused by the first
-subproof to the second. The hypothesis index still selects an occurrence at any
-unconsumed position in the list, as the [test of tensor
+subproof to the second, which realizes the split of the context into $\Gamma$
+and $\Delta$ without enumerating splits. The hypothesis index still selects an
+occurrence at any unconsumed position in the list, as the [test of tensor
 elimination](examples/first_order.qvr.md#counting-occurrences) illustrates.
+Application compares the argument type of the implication with the type of the
+argument proof up to renaming of bound variables, which for de Bruijn terms is
+syntactic equality.
 
 ```qvr
 define multiplicative(p : Proof, env : Context, depth : Int) : Result !{} =
@@ -225,18 +290,19 @@ where
 ## Quantifiers
 
 In `Generalize(p)` the parameter at term index 0 must be fresh with respect to
-the hypotheses available to p. Since `consume` shifts each earlier hypothesis
-past that index, the new parameter cannot occur free in any of them.
+the hypotheses available to $p$. Since `consume` shifts each earlier hypothesis
+past that index, the new parameter cannot occur free in any of them, and the
+eigenvariable condition holds by construction.
 
-To eliminate the outer universal in the conclusion of p, `Specialize(p,t)`
-instantiates its bound variable with t. The same substitution figures in
-existential introduction, where `Pack(B,t,p)` establishes ∃x.B only if p
-establishes B with t substituted for x.
+To eliminate the outer universal in the conclusion of $p$, `Specialize(p, t)`
+instantiates its bound variable with $t$. The same substitution figures in
+existential introduction, where `Pack(B, t, p)` establishes $\exists x.\, B$
+only if $p$ establishes $B[x := t]$.
 
-In `Open(p,q)`, p proves an existential and q takes its body as a hypothesis
-with a fresh parameter standing for the witness. The conclusion of q must be
-independent of this parameter. Otherwise, ∃x.P(x) would entail P(y) for an
-arbitrary y. See the [tests for an escaping
+In `Open(p, q)`, $p$ proves an existential and $q$ takes its body as a
+hypothesis with a fresh parameter standing for the witness. The conclusion of
+$q$ must be independent of this parameter. Otherwise, $\exists x.\, P(x)$ would
+entail $P(y)$ for an arbitrary $y$. See the [tests for an escaping
 witness](examples/first_order.qvr.md#existential-elimination).
 
 ```qvr
@@ -363,14 +429,27 @@ expect check(xs=D.Nil, p=Generalize(Abstract(a, Hyp(0))), goal=All(Implies(a, a)
 
 ## From a Lambek category to a formula
 
-In the sort-zero case of [Table 5, equations
-(1)–(3)](https://arxiv.org/abs/1305.6238), we existentially quantify over the
-interior boundary of a product and universally quantify over the far endpoint of
-the argument to either slash. Each translation thus introduces one binder,
-requiring us to shift both existing endpoints past it.
+A Lambek category that spans the string from position $l$ to position $r$ is
+translated into a formula $\|A\|^{l,r}$ by the sort-zero case of
+[Moot (2013, Table 5, equations (1)–(3))](https://doi.org/10.48550/arXiv.1305.6238):
 
-Given one of the [shared
-categories](https://quivers.dev/packages/?package=at%3A%2F%2Fdid%3Aplc%3Af5ikyd5ukm7tugfwrqb5mbpq%2Fdev.quivers.package.package%2Fcategorial&version=0.1.0&module=categorial),
+$$
+\|p\|^{l,r} = p(l, r), \qquad
+\|A \bullet B\|^{l,r} = \exists x.\ \|A\|^{l,x} \otimes \|B\|^{x,r},
+$$
+
+$$
+\|A / B\|^{l,r} = \forall x.\ \|B\|^{r,x} \multimap \|A\|^{l,x}, \qquad
+\|B \backslash A\|^{l,r} = \forall x.\ \|B\|^{x,l} \multimap \|A\|^{x,r}.
+$$
+
+We existentially quantify over the interior boundary of a product and
+universally quantify over the far endpoint of the argument to either slash.
+Each clause thus introduces one binder, requiring us to shift both existing
+endpoints past it.
+
+Given one of the shared
+[categories](https://github.com/quivers-dev/categorial/blob/main/categorial.qvr.md),
 `translate` returns `None` if a connective falls outside the ordinary Lambek
 signature. For instance, to preserve a feature annotation we would need to
 specify how the corresponding predicate takes that feature as an argument.
@@ -436,11 +515,12 @@ depends on this restriction.
 
 ## A lexical assignment
 
-In the case of grammars simple in the input string (§3.2), `check_sentence` takes
-one category per word in the order of the words. Numbering the boundaries of a
-string of length n from 0 through n, we assign the occurrence at position i a
-hypothesis spanning i to i + 1 and require the goal to span 0 to n. A grammar
-assigning first-order formulas directly can use `check`.
+In the case of grammars simple in the input string
+([Moot, 2013, §3.2](https://doi.org/10.48550/arXiv.1305.6238)), `check_sentence` takes one category per word
+in the order of the words. Numbering the boundaries of a string of length $n$
+from 0 through $n$, we assign the occurrence at position $i$ the hypothesis
+$\|A_i\|^{i,i+1}$ and require the goal $\|C\|^{0,n}$. A grammar assigning
+first-order formulas directly can use `check`.
 
 ```qvr
 export define boundary(i : Int) : Logic.Term !{} =
@@ -474,3 +554,12 @@ where
                     _ =>
                         return D.None
 ```
+
+The [worked proofs](examples/first_order.qvr.md#a-dutch-verb-cluster) apply the
+checker to a Dutch verb cluster, where a predicate with two pairs of positions
+represents a discontinuous infinitive.
+
+## References
+
+- Moot, R. (2013). Extended Lambek calculi and first-order linear logic. *arXiv*. [doi:10.48550/arXiv.1305.6238](https://doi.org/10.48550/arXiv.1305.6238)
+- Moot, R., & Piazza, M. (2001). Linguistic applications of first order intuitionistic linear logic. *Journal of Logic, Language and Information*, 10(2), 211-232. [doi:10.1023/A:1008399708659](https://doi.org/10.1023/A:1008399708659)

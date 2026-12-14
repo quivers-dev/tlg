@@ -105,7 +105,10 @@ The count has no clause for an additive connective, and none can be added. From
 $A$ alone we can derive $A \vee B$, and from $A \wedge B$ we can derive $A$, so
 any value assigned to $\#_p(A \vee B)$ or $\#_p(A \wedge B)$ would have to equal
 both $\#_p(A)$ and $\#_p(B)$. `count` thus returns `None` on a category
-with an additive subformula, which `additive` locates.
+with an additive subformula, which `additive` locates. [Valentín, Serret, &
+Morrill (2013)](https://doi.org/10.1007/978-3-642-39998-5_17) recover an
+invariant for additives by tracking a lower and an upper bound in place of a
+single integer. This module implements the integer count only.
 
 ```qvr
 #! The first additive subformula in left-to-right order, if there is one.
@@ -466,4 +469,5 @@ them would need its own clauses.
 ## References
 
 - Pentus, M. (2006). Lambek calculus is NP-complete. *Theoretical Computer Science*, 357(1-3), 186-201. [doi:10.1016/j.tcs.2006.03.018](https://doi.org/10.1016/j.tcs.2006.03.018)
-- van Benthem, J. (1991). *Language in action: Categories, lambdas and dynamic logic*. Studies in Logic and the Foundations of Mathematics, 130. North-Holland. [doi:10.1016/S0049-237X(09)X7024-2](https://doi.org/10.1016/S0049-237X(09)X7024-2)
+- Valentín, O., Serret, D., & Morrill, G. (2013). A count invariant for Lambek calculus with additives and bracket modalities. In G. Morrill & M.-J. Nederhof (Eds.), *Formal grammar* (Lecture Notes in Computer Science, pp. 263-276). Springer. [doi:10.1007/978-3-642-39998-5_17](https://doi.org/10.1007/978-3-642-39998-5_17)
+- van Benthem, J. (1991). *Language in action: Categories, lambdas and dynamic logic*. Studies in Logic and the Foundations of Mathematics, Vol. 130. North-Holland. [doi:10.1016/S0049-237X(09)X7024-2](https://doi.org/10.1016/S0049-237X(09)X7024-2)

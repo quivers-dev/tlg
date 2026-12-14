@@ -1,24 +1,64 @@
 # Checking displacement proofs at arbitrary sorts
 
-A constituent of sort n consists of n + 1 segments with n separators.
-Concatenation combines two constituents end to end, and wrap inserts one
-constituent at the kth separator of another. Each operation gives rise to a
-residuated triple. See [Morrill and Valentín (2010, §2, (2)–(4) and Fig.
-1)](https://aclanthology.org/W10-4406/).
+The [lexical charts for displacement](displacement.qvr.md) handle a constituent
+with at most one separator. Analyses of cross-serial dependencies and of
+constructions with several interacting gaps need more: a string with $n$
+separators, and a way to say which of them an operation targets. The
+displacement calculus $\mathbf{D}$ of [Morrill, Valentín, & Fadda
+(2011)](https://doi.org/10.1007/s10849-010-9129-2) provides both, by assigning every type a *sort* and indexing
+the wrapping operation by the separator it fills.
 
-A certificate can use either triple at any well-formed sort. [The lexical
-chart](displacement.qvr.md) restricts application to the case of at most one
-separator. A proof can test the choice of separator independently of the sort,
-as in the [indexed displacement
-examples](examples/conformance.qvr.md#sorted-displacement).
+This module is a checker for explicit proofs in a sequent presentation of
+$\mathbf{D}$. A constituent of sort $n$ consists of $n + 1$ segments with $n$
+separators. Concatenation combines two constituents end to end, and wrap
+inserts one constituent at the $k$th separator of another. Each operation gives
+rise to a residuated triple ([Morrill & Valentín, 2010, §2, (2)–(4) and Fig.
+1](https://aclanthology.org/W10-4406/)). A certificate can use either triple at any well-formed sort, and
+a proof can test the choice of separator independently of the sort, as in the
+[indexed displacement examples](examples/conformance.qvr.md#sorted-displacement).
 
 ## Sorts and residuals
 
-Consider the two residuals of wrap, X ↑ₖ Y and Y ↓ₖ X. We write the former as
-`Divide(C.Right, Wrap(k), X, Y)`. In both cases, given the sorts of X and Y, we
-can infer the sort of the missing input, requiring a kth separator only in the
-*outer* input. The continuous unit I has sort zero and the discontinuous unit J
-has sort one.
+Let $1$ be the separator and let strings be taken over the vocabulary extended
+with it. The sort $s(\alpha)$ of a string is the number of separators it
+contains. The two operations are concatenation, $\alpha + \beta$, and the
+$k$th wrap, $\alpha \times_k \beta$, which replaces the $k$th separator of
+$\alpha$ by $\beta$ and is defined for $1 \leq k \leq s(\alpha)$. Thus
+
+$$
+s(\alpha + \beta) = s(\alpha) + s(\beta), \qquad s(\alpha \times_k \beta) = s(\alpha) + s(\beta) - 1.
+$$
+
+Types are sorted accordingly. Each operation has a product and two residuals,
+related by the residuation laws
+
+$$
+A \bullet B \vdash C \iff A \vdash C / B \iff B \vdash A \backslash C,
+\qquad\qquad
+A \odot_k B \vdash C \iff A \vdash C \uparrow_k B \iff B \vdash A \downarrow_k C,
+$$
+
+and the sort of a residual is whatever makes the corresponding product well
+sorted:
+
+$$
+s(A \bullet B) = s(A) + s(B), \qquad s(C / B) = s(B \backslash C) = s(C) - s(B),
+$$
+
+$$
+s(A \odot_k B) = s(A) + s(B) - 1, \qquad s(C \uparrow_k B) = s(C) + 1 - s(B), \qquad s(A \downarrow_k C) = s(C) + 1 - s(A).
+$$
+
+The continuous unit $I$ has sort zero and the discontinuous unit $J$, the
+separator as a type, has sort one. A formula is well sorted only if every sort
+computed this way is nonnegative and every wrap index is in range. The index
+$k$ must name a separator of the *outer* constituent: the functor itself for
+$C \uparrow_k B$, and the argument $A$ for $A \downarrow_k C$.
+
+Both residuals take the result first in the code, following the convention for
+the ordinary divisions. `Divide(Right, Wrap(k), C, B)` is $C \uparrow_k B$ and
+`Divide(Left, Wrap(k), C, A)` is $A \downarrow_k C$. `sort` returns $-1$ for an
+ill-sorted formula.
 
 ```qvr
 import categorial as C
@@ -72,11 +112,23 @@ export define sort(a : Formula) : Int !{} =
 
 ## Hyperconfigurations
 
-A vector of sort two has three segments separated by two open positions.
-Flattening preserves the category and index of each segment. Thus reassociating a
-concatenation leaves the sequence unchanged, while inserting an expression at the
-wrong separator changes it. We number the remaining separators from one in order
-of occurrence for the next wrap.
+The antecedent of a sequent in $\mathbf{D}$ is a *hyperconfiguration*: a
+sequence of type occurrences and separators in which a type of positive sort
+appears with its own separators either open or filled. A `Configuration` is a
+description of one, built from the empty configuration, a bare separator `Gap`,
+the vector $\vec{A}$ of a formula, and the two operations. The vector of a
+formula of sort $n$ is the alternation
+
+$$
+\vec{A} = A^{0},\ 1,\ A^{1},\ 1,\ \dots,\ 1,\ A^{n}
+$$
+
+of its $n + 1$ segments with $n$ separators. Different descriptions can denote
+the same hyperconfiguration, and `flatten` computes the canonical sequence of
+pieces. Flattening preserves the formula and index of each segment. Thus
+reassociating a concatenation leaves the sequence unchanged, while inserting an
+expression at the wrong separator changes it. After a wrap, the remaining
+separators are numbered from one in order of occurrence for the next wrap.
 
 ```qvr
 export family Configuration : Type deriving (Eq, Show)
@@ -155,9 +207,13 @@ export define flatten(x : Configuration) : D.Option[D.List[Piece]] !{} =
 
 ## Distinguished hyperoccurrences
 
-To target an occurrence even when its separators are filled, distinguish a
-subconfiguration and record what fills its gaps by applying `First(Wrap(k),
-...)` to the context for each insertion.
+A left rule acts on one occurrence within the antecedent. Because that
+occurrence may be discontinuous, its context is more than a prefix and a
+suffix: other material can sit in its gaps. We write $\Delta\langle\Gamma\rangle$
+for a hyperconfiguration with the distinguished hyperoccurrence $\Gamma$. A
+`Context` records the path to the occurrence, and recording what fills its gaps
+amounts to applying `First(Wrap(k), ...)` to the context once for each
+insertion.
 
 ```qvr
 #! A distinguished hyperoccurrence can surround any number of fixed infixes.
@@ -184,14 +240,43 @@ define fill(frame : Context, focus : D.Option[D.List[Piece]]) : D.Option[D.List[
 
 ## Certificates
 
+A proof is a term whose constructors are the rules of the calculus. With
+$\circ$ standing for either operation and $\vec{A} \circ \Gamma$ for the
+corresponding combination of hyperconfigurations, the rules that `infer`
+checks are the following, where $\Lambda$ is the empty configuration.
+
+$$
+\frac{}{\vec{A} \Rightarrow A}\ \mathrm{Id}
+\qquad
+\frac{}{\Lambda \Rightarrow I}\ IR
+\qquad
+\frac{}{1 \Rightarrow J}\ JR
+\qquad
+\frac{\Gamma \Rightarrow A \qquad \Delta\langle\vec{A}\rangle \Rightarrow C}{\Delta\langle\Gamma\rangle \Rightarrow C}\ \mathrm{Cut}
+$$
+
+$$
+\frac{\Gamma \Rightarrow A \qquad \Delta \Rightarrow B}{\Gamma \circ \Delta \Rightarrow A \circ B}\ {\circ}R
+\qquad
+\frac{\Delta\langle\vec{A} \circ \vec{B}\rangle \Rightarrow C}{\Delta\langle\overrightarrow{A \circ B}\rangle \Rightarrow C}\ {\circ}L
+$$
+
+$$
+\frac{\Gamma \circ \vec{B} \Rightarrow A}{\Gamma \Rightarrow A \mathbin{/\!\!/} B}\ R
+\qquad
+\frac{\Gamma \Rightarrow B \qquad \Delta\langle\vec{A}\rangle \Rightarrow C}{\Delta\langle\overrightarrow{A \mathbin{/\!\!/} B} \circ \Gamma\rangle \Rightarrow C}\ L
+$$
+
+Here $A \mathbin{/\!\!/} B$ stands for the right residual of the operation,
+$A / B$ or $A \uparrow_k B$. The left residuals $B \backslash A$ and
+$B \downarrow_k A$ have the mirror-image rules, with the argument on the other
+side of the operation. The unit left rules replace $\Lambda$ by $\vec{I}$, or
+$1$ by $\vec{J}$, at a distinguished position.
+
 In introducing a product, `ProductR` combines two premises, whereas in
 introducing a division, `DivisionR` specifies the antecedent that remains after
 we discharge the argument. For `DivisionL` we give the proof of the argument
 first and the continuation second.
-
-In each left rule, filling the specified frame with the distinguished occurrence
-must recover the entire antecedent of the continuation. The same restriction
-applies to cut.
 
 ```qvr
 export family Proof : Type deriving (Eq, Show)
@@ -236,9 +321,11 @@ define conclude(tape : D.Option[D.List[Piece]], a : Formula) : D.Option[Judgment
 
 ## Context substitution
 
+In each left rule, and in cut, filling the specified frame with the
+distinguished occurrence must recover the entire antecedent of the continuation.
 To determine whether a substitution is licit, we first fill the frame with the
-original occurrence and compare the resulting sequence with the antecedent of the
-premise. Only if the two agree do we fill that same frame with the proposed
+original occurrence and compare the resulting sequence with the antecedent of
+the premise. Only if the two agree do we fill that same frame with the proposed
 replacement. This check can thus detect either an incorrect separator index or a
 continuation belonging to a different context.
 
@@ -263,9 +350,12 @@ define replace(frame : Context, before : D.Option[D.List[Piece]], after : D.Opti
 ## Checking the claimed conclusion
 
 Given a finite certificate, `infer` computes its conclusion, while `check`
-compares that conclusion with a specified hyperconfiguration and goal. For a
-worked proof using first-order predicates over positions, see the [Dutch verb
-cluster](examples/first_order.qvr.md#a-dutch-verb-cluster).
+compares that conclusion with a specified hyperconfiguration and goal. The
+checker accepts cut, so a certificate may be assembled from lemmas. Since cut is
+admissible in the displacement calculus ([Morrill, Valentín, & Fadda,
+2011](https://doi.org/10.1007/s10849-010-9129-2)), accepting it does not enlarge the set of derivable sequents.
+For a worked proof using first-order predicates over positions, see the [Dutch
+verb cluster](examples/first_order.qvr.md#a-dutch-verb-cluster).
 
 ```qvr
 #! The conclusion of a finite proof depends on the validity of every premise,
@@ -355,7 +445,7 @@ export define check(p : Proof, x : Configuration, a : Formula) : Bool !{} =
 
 ## The second separator
 
-Wrapping a category of sort two around I removes one of its two separators.
+Wrapping a category of sort two around $I$ removes one of its two separators.
 Either separator can be selected, but selecting a third yields an ill-formed
 formula.
 
@@ -365,3 +455,12 @@ expect sort(a=Product(Wrap(2), x, I)) == 1
 expect sort(a=Product(Wrap(3), x, I)) == -1
 expect check(p=UnitR(J), x=Gap, a=J)
 ```
+
+The [first-order checker](first_order.qvr.md) encodes the same discontinuous
+dependencies with position arguments in place of separators, and the
+[labeled calculus](discontinuity.qvr.md) with string labels.
+
+## References
+
+- Morrill, G., & Valentín, O. (2010). On calculus of displacement. In *Proceedings of the 10th International Workshop on Tree Adjoining Grammar and Related Frameworks (TAG+10)* (pp. 45-52). Linguistic Department, Yale University. <https://aclanthology.org/W10-4406/>
+- Morrill, G., Valentín, O., & Fadda, M. (2011). The displacement calculus. *Journal of Logic, Language and Information*, 20(1), 1-48. [doi:10.1007/s10849-010-9129-2](https://doi.org/10.1007/s10849-010-9129-2)
