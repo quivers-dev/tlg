@@ -301,7 +301,7 @@ together with *Jan* and *Henk*.
 
 Changing the end of the first segment in the instantiation for *helpen* from 6
 to 5 leaves the eight lexical occurrences intact. The proof fails because the
-two predicates now disagree about a position in the discontinuous argument.
+two predicates then disagree about a position in the discontinuous argument.
 Compare the way an [indexed displacement
 proof](../hypersequent.qvr.md#the-second-separator) distinguishes separator
 positions at the same sort.
